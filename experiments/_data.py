@@ -19,9 +19,10 @@ CV_SRC = "runs/cv_r3"
 # Scans by code id. The data folder is organized by coil and role (asl_for_diffusion/manifest.json, 2026-11-05):
 # coil1 = good coil, coil2 = poor coil, coil2_vss = poor coil with VSS (off-distribution test), aside = not used.
 # Ids are stable across the reorganization: 1 = ds1, 2 = ds2 (VSS), 3 = ds3, 5 = 1104a, 6 = 1104c, 7 = 1104b (aside);
-# id 4 (the old 20261103 candidate) is excluded.
+# id 4 (the old 20261103 candidate) is excluded. 8 = 1110 (subject B, coil2; test only, 2026-11-10).
 PATHS = {1: "coil1/ds1_20260924", 2: "coil2_vss/ds2_20261005", 3: "coil2/ds3_20261005", 5: "coil1/1104a_20261104",
-         6: "coil1/1104c_20261104", 7: "aside/1104b_20261104"}
+         6: "coil1/1104c_20261104", 7: "aside/1104b_20261104",
+         8: "coil2/1110_20261110"}
 
 
 def scan_file(k, part="asl"):
