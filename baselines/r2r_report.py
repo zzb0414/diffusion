@@ -17,7 +17,7 @@ from scipy.stats import wilcoxon
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 ITERS, A, DS, SEEDS = (1000, 2000, 3000), (1, 2, 3, 5, 7, 9), (6, 8), (101, 102)
 OURS = {"PER": "runs/subj/PER_s{s}", "SUB": "runs/subj/SUB_s{s}", "SUBM": "runs/coil/subj/SUBM_s{s}"}
-R2R = ("FIX", "SHUF", "SHUFG", "SHUF3D")
+R2R = ("FIX", "SHUF", "SHUFC", "SHUF3D")
 HEAD = "## RUN 2026-11-12 — R2R: our recipe vs Rep2Rep / Rep2Rep-Shuffle on an unseen subject"
 rng = np.random.default_rng(0)
 
@@ -110,11 +110,11 @@ def main():
         for a in A:
             L.append(f"| {a} | " + " | ".join(f"{np.exp(design(TT, k, d, a)[1].mean()):.2f}" for k in keys) + " |")
         L += ["", f"Ratios, dataset {d} (90% CI; numerator better on n slices):", "",
-              "| a | PER / SHUF3D | SUBM / SHUF3D | PER / SHUF3D+dial | SHUF / FIX | SHUFG / SHUF | SHUF3D / SHUF | "
+              "| a | PER / SHUF3D | SUBM / SHUF3D | PER / SHUF3D+dial | SHUF / FIX | SHUFC / SHUF | SHUF3D / SHUF | "
               "SHUF3D+dial / SHUF3D |", "|---:|---|---|---|---|---|---|---|"]
         for a in A:
             pairs = [(PER, ("SHUF3D", False)), (("SUBM", True), ("SHUF3D", False)), (PER, ("SHUF3D", True)),
-                     (("SHUF", False), ("FIX", False)), (("SHUFG", False), ("SHUF", False)),
+                     (("SHUF", False), ("FIX", False)), (("SHUFC", False), ("SHUF", False)),
                      (("SHUF3D", False), ("SHUF", False)), (("SHUF3D", True), ("SHUF3D", False))]
             L.append(f"| {a} | " + " | ".join(fmt(ratio(TT, x, y, d, a)) for x, y in pairs) + " |")
     L += ["", "Chosen (r, iteration) per seed, dataset 6, fold 0's choice:", "", "| a | " + " | ".join(name(k) for k in keys) + " |",

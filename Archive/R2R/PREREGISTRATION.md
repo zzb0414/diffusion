@@ -21,10 +21,10 @@ All arms use the ASL-SUBJ protocol:
 | PER (ours, existing `runs/subj/PER_s*`) | Per-repetition Tweedie N2N with a leave-one-out (LOO) target and the noise ladder | Denoise each repetition, then average; dial r |
 | SUB (ours, existing) | Subset mean m ~ U{1..9}, complement target | Denoise the mean; dial r |
 | SUBM (ours, existing `runs/coil/subj/SUBM_s*`) | As SUB, with m ∝ m | Denoise the mean; dial r |
-| R2R-FIX | Fixed pairs (0,1)…(8,9), 1-to-1, direct output, σ-conditioned, no added noise | Pre-Avg+Ada: denoise the a-mean at σ̂/√a |
-| R2R-SHUF | Random pair i ≠ j per sample | Pre-Avg+Ada |
-| R2R-SHUFG | Random disjoint equal groups, m ~ U{1..5}, conditioned on σ̂/√m (generous reading of "shuffle") | Pre-Avg+Ada |
-| R2R-SHUF3D | R2R-SHUF with a 5-slice slab (z ± 2 as input channels, output z) in place of their 3D network | Pre-Avg+Ada |
+| R2R-FIX | Fixed split: first 6 repetitions → input mean, last 4 → target mean (the paper's 3 + 2 of 5); MSE, direct output, conditioned on σ̂/√(group size), no added noise | Pre-Avg+Ada: denoise the a-mean at σ̂/√a |
+| R2R-SHUF | Paper rule (Sec. 2.2): per sample, a uniformly random proper non-empty subset → input mean, the complement → target mean | Pre-Avg+Ada |
+| R2R-SHUFC | Released-code rule (`pairing.make_pair`): each repetition labelled input / target / unused at random | Pre-Avg+Ada |
+| R2R-SHUF3D | R2R-SHUF with a 5-slice slab (z ± 2 as input channels, output z), standing in for their 3D CDLNet with 5×5×5 kernels | Pre-Avg+Ada |
 
 Implementation: `baselines/rep2rep.py`.
 
@@ -32,8 +32,19 @@ Deviations from the papers, applied to all arms equally:
 - **Network:** our U-Net instead of CDLNet, to isolate the training scheme.
 - **Noise level:** σ̂ from the repetitions, because the data have no noise scan.
 - **3D:** a 2.5D slab instead of a 3D network.
-- **Shuffle pairing:** the exact rule in the Shuffle paper is unknown (its full text could not be retrieved), hence
-  the SHUF and SHUFG variants.
+- **Repetitions:** all 10 per scan in training. They train on the first 5 of 28; their 5-vs-14 study found little
+  difference.
+- **Training length and batch:** our budget (3000 iterations, batch 8), not theirs (10,000 epochs, batch 12, about
+  24 h per model).
+- **σ:** they estimate it per input by wavelet MAD.
+
+**Amendment, 2026-11-12, before any result was inspected.** The first version guessed the pairing rules: 1-to-1 FIX,
+1-to-1 SHUF, and an equal-group SHUFG. The user then provided the Shuffle paper; its full text and the released code
+show disjoint group means.
+- **FIX / SHUF / SHUFC:** redefined as above.
+- **Discarded:** the s101 runs of the guessed arms, already trained and evaluated, were deleted without being
+  looked at.
+- **Unchanged:** primaries, scorer and selection.
 
 ## Evaluation
 
@@ -66,7 +77,7 @@ Prediction:
   scans.
 - **Ablations within R2R:**
   - SHUF / FIX (pairing);
-  - SHUFG / SHUF (grouped pairing);
+  - SHUFC / SHUF (paper vs released-code pairing);
   - SHUF3D / SHUF (slab context);
   - R2R arms with vs without our dial.
 - **If SHUF3D / SHUF > 1 clearly:** propose (not run) a slab version of our recipe as the next step.

@@ -1,24 +1,26 @@
 # -*- coding: utf-8 -*-
 """Rep2Rep / Rep2Rep-Shuffle baselines (Archive/R2R/PREREGISTRATION.md), re-implemented in our framework.
 
-Janjusevic et al., MRM 2026 (doi:10.1002/mrm.70155): N2N between repetitions, one repetition as input and another
-as target, L2 loss, noise-adaptive (the net sees the input noise level), direct x0 output; inference "Pre-Avg+Ada":
-average R repetitions, then denoise at sigma / sqrt(R). Luo et al., MRM 2026 (doi:10.1002/mrm.70600): shuffled
-repetition pairing instead of fixed pairs, and 3D denoising. Their full text was not available; the pairing variants
-below cover the readings we consider plausible.
+Janjusevic et al., MRM 2026 (doi:10.1002/mrm.70155) and Luo et al., MRM 2026 (doi:10.1002/mrm.70600; full text read
+2026-11-12; code github.com/RapidMRI-NYU/Rep2Rep-Shuffle): N2N between disjoint repetition groups, input = mean of one
+group, target = mean of the other, MSE, noise-adaptive (the net sees the input noise level sigma / sqrt(group size)),
+direct x0 output; inference averages the repetitions, then denoises at sigma / sqrt(a) ("Pre-Avg+Ada").
 
-  --pairing fix     fixed pairs (0,1), (2,3), ..., (8,9); random pair and direction per sample        (Rep2Rep)
-  --pairing shuf    random ordered pair i != j per sample                                             (Rep2Rep-Shuffle)
-  --pairing shufg   random disjoint equal-size groups, m ~ U{1..N/2}: input mean of m, target mean of
-                    another m, conditioned on sigma_hat / sqrt(m)                                     (generous reading)
-  --slab K          2.5D: input = slices z-K..z+K of the same repetition(s) (clamped at the volume edge) as channels,
-                    output = slice z. Stands in for their 3D network (our U-Net is 2D). K = 0: 2D.
+  --pairing fix     Rep2Rep-Fix: a fixed split, first 3/5 of the repetitions -> input, the rest -> target (paper: 3 + 2
+                    of 5; here 6 + 4 of 10)
+  --pairing shuf    Rep2Rep-Shuffle as in the paper (Sec. 2.2): per sample, a proper non-empty subset drawn uniformly over
+                    all such subsets (the paper counts 30 for 5 repetitions) -> input, the complement -> target
+  --pairing shufc   Rep2Rep-Shuffle as in the released code (pairing.make_pair): each repetition labelled input / target /
+                    unused uniformly at random, redrawn until both groups are non-empty
+  --slab K          2.5D stand-in for their 3D CDLNet (5x5x5 kernels): input = slices z-K..z+K of the same repetition
+                    group(s) (clamped at the volume edge) as channels, output = slice z. K = 0: 2D.
 
 Matched to our ASL-SUBJ recipe for a like-for-like comparison: the same U-Net (32/32), Adam 1e-3, batch 8, grad clip
-1, 3000 iterations, MSE, per-slice sigma_hat from the repetitions (they use a noise scan; the data have none), training
+1, 3000 iterations, MSE, per-slice sigma_hat from the spread of the repetitions (they estimate it per input image by wavelet MAD, which
+under-reads coloured noise), training
 on every slice of datasets 1 + 5, checkpoints every 500 iterations. The level coordinate uses our ladder (L 40,
 global min sigma_hat / 3 .. 0.4), so sigma_hat / sqrt(9) is inside its range; nothing is added to the data (no noise
-ladder): the only levels seen in training are the data's own (and sigma_hat / sqrt(m) for shufg).
+ladder): the only levels seen in training are sigma_hat / sqrt(input group size).
 
 ``eval`` scores a run on held-out datasets with the split-half n_eff estimator of ``experiments/_gr_eval.py``
 (identical splits, masks, ratio grid and correction): --infer pre ("Pre-Avg+Ada", their method: decode the A-half mean
@@ -65,12 +67,13 @@ def build(sigma_min, K, device):
 def draw(pairing, N, rng):
     """(input repetitions, target repetitions) for one sample."""
     if pairing == "fix":
-        p = int(rng.integers(N // 2)); a, b = [2 * p], [2 * p + 1]
-        return (a, b) if rng.integers(2) else (b, a)
-    if pairing == "shuf":
-        i, j = rng.choice(N, 2, replace=False); return [int(i)], [int(j)]
-    m = int(rng.integers(1, N // 2 + 1)); q = rng.permutation(N)
-    return [int(v) for v in q[:m]], [int(v) for v in q[m:2 * m]]
+        k = (3 * N) // 5
+        return list(range(k)), list(range(k, N))
+    while True:
+        lab = rng.integers(2 if pairing == "shuf" else 3, size=N)
+        A, B = [int(i) for i in np.flatnonzero(lab == 0)], [int(i) for i in np.flatnonzero(lab == 1)]
+        if A and B and (pairing == "shufc" or len(A) + len(B) == N):
+            return A, B
 
 
 def train(args):
@@ -223,7 +226,7 @@ def main():
     ap = argparse.ArgumentParser()
     sp = ap.add_subparsers(dest="cmd", required=True)
     t = sp.add_parser("train")
-    t.add_argument("--pairing", required=True, choices=["fix", "shuf", "shufg"])
+    t.add_argument("--pairing", required=True, choices=["fix", "shuf", "shufc"])
     t.add_argument("--slab", type=int, default=0)
     t.add_argument("--seed", type=int, default=101)
     t.add_argument("--outdir", required=True)

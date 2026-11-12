@@ -4,7 +4,7 @@ set -u
 PY="C:/ProgramData/anaconda3/python.exe -X utf8 -u"
 R=runs/r2r; Q=$R/queue.log; mkdir -p $R/logs
 run() { local t=$1; shift; echo "[$(date +%H:%M:%S)] START $t" >> $Q; "$@" || { echo "[$(date +%H:%M:%S)] FAILED $t" >> $Q; exit 1; }; }
-for s in 101 102; do for spec in "FIX fix 0" "SHUF shuf 0" "SHUFG shufg 0" "SHUF3D shuf 2"; do
+for s in 101 102; do for spec in "FIX fix 0" "SHUF shuf 0" "SHUFC shufc 0" "SHUF3D shuf 2"; do
   set -- $spec; arm=$1; d=$R/${arm}_s$s
   grep -qs DONE $d/foldall/train.log || { rm -rf $d/foldall; run "train $arm s$s" $PY baselines/rep2rep.py train --pairing $2 --slab $3 --seed $s --outdir $d > $R/logs/train_${arm}_s$s.txt 2>&1; }
   for it in 1000 2000 3000; do
