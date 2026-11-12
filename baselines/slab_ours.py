@@ -57,8 +57,8 @@ def build(sigma_min, K, device):
     return SlabDSM(K, L=CFG["L"], sigma_min=sigma_min, sigma_max=CFG["SIGMA_MAX"], backbone=net)
 
 
-def loss_subm(model, xs, sy, p_raw):
-    """xs (B, 2K+1, N, 2, H, W), sy (B,). Op order of ``loss_subset(m_dist="linear")``."""
+def loss_subm(model, xs, sy, p_raw, m_weight=None):
+    """xs (B, 2K+1, N, 2, H, W), sy (B,). Op order of ``loss_subset(m_dist="linear", m_weight=...)``."""
     B, S5, N, _, H, W = xs.shape
     dev = xs.device
     enss = xs.repeat_interleave(N, dim=0)                                       # (BN, S5, N, 2, H, W)
@@ -73,10 +73,15 @@ def loss_subm(model, xs, sy, p_raw):
     T = (wB[:, :, None, None, None] * enss[:, model.K]).sum(1)
     s = sy.to(X.dtype).repeat_interleave(N) / m.to(X.dtype).sqrt()
     x0, _ = model._tweedie_total(X, s, None, p_raw)
+    if m_weight == "precision":                 # LEVER PW: weight = target precision (N - m) / (N / 2)
+        wp = (N - m).to(X.dtype) / (N / 2.0)
+        return (wp * (x0 - T).square().mean(dim=(1, 2, 3))).mean()
+    assert m_weight is None, m_weight
     return F.mse_loss(x0, T)
 
 
-def loss_per(model, xs, sy, p_raw):
+def loss_per(model, xs, sy, p_raw, m_weight=None):
+    assert m_weight is None, "m_weight applies to subm"
     """xs (B, 2K+1, N, 2, H, W), sy (B,). Op order of ``loss_multireal`` (LOO target)."""
     B, S5, N, _, H, W = xs.shape
     X = xs.permute(0, 2, 1, 3, 4, 5).reshape(B * N, 2 * S5, H, W)
@@ -101,7 +106,10 @@ def train(args):
         open(os.path.join(RUN, "train.log"), "a", encoding="utf-8").write(line + "\n")
 
     CFG["ITERS"] = args.iters
+    if args.p_raw is not None:                    # LEVER: probability of no added noise (default 0.5)
+        CFG["P_RAW"] = args.p_raw
     torch.manual_seed(args.seed)
+    rng_aug = np.random.default_rng(args.seed)
     x, meta, sig = load_datasets(CFG["TRAIN_DATASETS"])
     S, N = x.shape[:2]
     nb = neighbours(meta, args.slab).to(device)
@@ -113,7 +121,8 @@ def train(args):
                     slab=args.slab, in_ch=2 * (2 * args.slab + 1), N=N, L=CFG["L"], sigma_min=sigma_min,
                     sigma_max=CFG["SIGMA_MAX"], base_out=CFG["NET_BASE"], emb_dim=CFG["NET_EMB"], loss="mse",
                     p_raw=CFG["P_RAW"], param="score", m_dist="linear" if args.mode == "subm" else None,
-                    seed=args.seed, datasets=CFG["TRAIN_DATASETS"], fold=-1, held_out=[])
+                    seed=args.seed, datasets=CFG["TRAIN_DATASETS"], fold=-1, held_out=[],
+                    m_weight=args.m_weight, aug=args.aug)
     json.dump(dict(cfg=CFG, ckpt_cfg=ckpt_cfg, held_out=[], train_slices=sorted({s for _, s in meta}),
                    datasets=CFG["TRAIN_DATASETS"], iters=CFG["ITERS"], train_units=[list(m) for m in meta]),
               open(os.path.join(RUN, "config.json"), "w"), indent=2)
@@ -125,7 +134,10 @@ def train(args):
     for it in range(1, CFG["ITERS"] + 1):
         poss = torch.randint(0, S, (CFG["BATCH"],), device=device)
         opt.zero_grad()
-        loss = LOSS[args.mode](model, xd[nb[poss]], sd[poss], CFG["P_RAW"])
+        xs = xd[nb[poss]]
+        if args.aug:                              # LEVER AUG: one random dihedral transform per slab (in-plane)
+            xs = torch.stack([dihedral(v, int(rng_aug.integers(4)), bool(rng_aug.integers(2))) for v in xs])
+        loss = LOSS[args.mode](model, xs, sd[poss], CFG["P_RAW"], args.m_weight)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.net.parameters(), CFG["GRAD_CLIP"])
         opt.step()
@@ -138,6 +150,11 @@ def train(args):
             torch.save({"state_dict": model.net.state_dict(), "cfg": ckpt_cfg, "train_iters": it},
                        os.path.join(RUN, "ckpt", f"mse_{it:06d}.pkl"))
     log(f"DONE: {CFG['ITERS']} iterations in {(time.time() - t0) / 60:.1f} min")
+
+
+def dihedral(v, k, flip):
+    v = torch.rot90(v, k, dims=(-2, -1))
+    return torch.flip(v, dims=(-1,)) if flip else v
 
 
 def load(path, device):
@@ -199,6 +216,12 @@ def verify(_):
         torch.manual_seed(1)
         if mode == "subm":
             lb = b.loss_subset(packed, sd[poss], loss="mse", p_raw=CFG["P_RAW"], m_dist="linear").item()
+            torch.manual_seed(1); lw = LOSS[mode](a, xd[nb[poss]], sd[poss], CFG["P_RAW"], "precision").item()
+            torch.manual_seed(1)
+            lr = b.loss_subset(packed, sd[poss], loss="mse", p_raw=CFG["P_RAW"], m_dist="linear",
+                               m_weight="precision").item()
+            print(f"subm precision: slab-0 loss {lw:.10g}  reference {lr:.10g}  rel diff {abs(lw / lr - 1):.2e}")
+            assert abs(lw / lr - 1) < 1e-6
         else:
             lb = b.loss_multireal(packed, loss="mse", sigma_y=sd[poss], p_raw=CFG["P_RAW"]).item()
         print(f"{mode}: slab-0 loss {la:.10g}  reference {lb:.10g}  rel diff {abs(la / lb - 1):.2e}")
@@ -214,6 +237,9 @@ def main():
     t.add_argument("--seed", type=int, default=101)
     t.add_argument("--outdir", required=True)
     t.add_argument("--iters", type=int, default=CFG["ITERS"], help="smoke tests only")
+    t.add_argument("--p-raw", type=float, default=None, help="LEVER: probability of no added noise (default 0.5)")
+    t.add_argument("--m-weight", default=None, choices=["precision"], help="LEVER PW (subm only)")
+    t.add_argument("--aug", action="store_true", help="LEVER AUG: random in-plane dihedral transform")
     e = sp.add_parser("eval")
     e.add_argument("--run", required=True)
     e.add_argument("--iter", type=int, required=True)
