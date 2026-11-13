@@ -17,7 +17,7 @@ after every step, as in CDLNet. The net is a direct (x0) estimator for both trai
   --train shuf   Rep2Rep-Shuffle: rep2rep.draw("shuf"), input = A-mean of the slab, target = B-mean of the centre slice,
                  sigma_hat / sqrt(|A|), no added noise; B samples per step, as SHUF3D
 
-Same data, Adam 1e-3, batch 8, grad clip 1, 3000 iterations, checkpoints every 500. Eval: rep2rep.score_slice,
+Same data, batch 8, 3000 iterations, checkpoints every 500. Adam 1e-4, grad clip 0.5 (amendment: 1e-3 / clip 1 diverged). Eval: rep2rep.score_slice,
 --infer pre (decode the a-mean at sigma_hat / sqrt(a), dial r).
 
     python baselines/cdlnet.py train --train subm --seed 101 --outdir runs/cdl/CDL_SUBM_s101
@@ -42,7 +42,7 @@ from _ratio_core import RATIOS                               # noqa: E402
 from rep2rep import neighbours, score_slice, draw            # noqa: E402
 from slab_ours import loss_subm                              # noqa: E402
 
-CFG = dict(L=40, SIGMA_MAX=0.4, P_RAW=0.5, ITERS=3000, BATCH=8, LR=1e-3, GRAD_CLIP=1.0, CKPT_EVERY=500,
+CFG = dict(L=40, SIGMA_MAX=0.4, P_RAW=0.5, ITERS=3000, BATCH=8, LR=1e-4, GRAD_CLIP=0.5, CKPT_EVERY=500,
            TRAIN_DATASETS=[1, 5], LADDER_DIV={"subm": 3.0, "shuf": 3.0}, M=84, ITS=30, P=5, STRIDE=2)
 
 
@@ -174,6 +174,8 @@ def train(args):
         open(os.path.join(RUN, "train.log"), "a", encoding="utf-8").write(line + "\n")
 
     CFG["ITERS"] = args.iters
+    if args.lr is not None:
+        CFG["LR"] = args.lr
     torch.manual_seed(args.seed); rng = np.random.default_rng(args.seed)
     x, meta, sig = load_datasets(CFG["TRAIN_DATASETS"])
     if args.slices:
@@ -205,6 +207,8 @@ def train(args):
             loss = loss_subm(model, xd[nb[poss]], sd[poss], CFG["P_RAW"])
         else:
             loss = loss_shuf(model, xd, nb, sd, rng.integers(S, size=CFG["BATCH"]), rng, N)
+        if not torch.isfinite(loss):
+            raise FloatingPointError(f"non-finite training loss at iteration {it}")
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.net.parameters(), CFG["GRAD_CLIP"])
         opt.step()
@@ -306,6 +310,7 @@ def main():
     t.add_argument("--iters", type=int, default=CFG["ITERS"], help="smoke tests only")
     t.add_argument("--slices", type=int, default=0, help="smoke tests only: first n training slices")
     t.add_argument("--cpu", action="store_true")
+    t.add_argument("--lr", type=float, default=None, help="stability checks only")
     e = sp.add_parser("eval")
     e.add_argument("--run", required=True)
     e.add_argument("--iter", type=int, required=True)

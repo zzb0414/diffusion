@@ -66,6 +66,21 @@ Implementation differences from their released demo, found after reading it (non
 - **Stride:** their demo defaults to stride 1 and the paper's stride is unknown. Here it is 2, as in the original
   CDLNet.
 
+## Amendment 2 (2026-11-13, before any CDL2x2 evaluation)
+
+The first run (CDL_SHUF seed 101, Adam 1e-3, clip 1) diverged between iterations 1500 and 2000: the training loss
+went from 0.0023 to 1e32.
+- The queue was stopped before any score was written.
+- The run is kept as `runs/cdl/_discarded_lr1e-3_CDL_SHUF_s101`.
+
+**CDLNet is now trained with Adam 1e-4 and gradient clip 0.5** (their demo: 1e-5, clip 0.5), and training aborts
+on a non-finite loss.
+- **Choice rule:** chosen on training-loss stability only; no test data were used.
+- **Check:** 3000 iterations under their objective, seed 101, in a scratch directory. The loss fell 0.00275 →
+  0.00189 with no divergence (U-Net SHUF3D: 0.00199 at 3000).
+- **Scope:** the U-Net cells keep 1e-3 / clip 1. Each network is trained at a setting where it is stable, and both
+  use the same budget.
+
 ## Evaluation
 
 Split-half n_eff, signal region; 1104c (id 6, primary) and 1110 (id 8). Checkpoints 1000, 2000 and 3000;
