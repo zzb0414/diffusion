@@ -89,6 +89,8 @@ def train(args):
 
     CFG["ITERS"] = args.iters
     torch.manual_seed(args.seed); rng = np.random.default_rng(args.seed)
+    aug = getattr(args, "aug", False)
+    rng_aug = np.random.default_rng(args.seed)      # separate stream: the default path draws exactly as before
     x, meta, sig = load_datasets(CFG["TRAIN_DATASETS"])
     S, N = x.shape[:2]
     nb = neighbours(meta, args.slab)
@@ -100,6 +102,8 @@ def train(args):
                     ch=2, in_ch=2 * (2 * args.slab + 1), N=N, L=CFG["L"], sigma_min=sigma_min,
                     sigma_max=CFG["SIGMA_MAX"], base_out=CFG["NET_BASE"], emb_dim=CFG["NET_EMB"], loss="mse",
                     param="direct", blind=False, seed=args.seed, datasets=CFG["TRAIN_DATASETS"], fold=-1, held_out=[])
+    if aug:
+        ckpt_cfg["aug"] = True
     json.dump(dict(cfg=CFG, ckpt_cfg=ckpt_cfg, held_out=[], train_slices=sorted({s for _, s in meta}),
                    datasets=CFG["TRAIN_DATASETS"], iters=CFG["ITERS"], train_units=[list(m) for m in meta]),
               open(os.path.join(RUN, "config.json"), "w"), indent=2)
@@ -113,8 +117,15 @@ def train(args):
         inp, tgt, sg = [], [], []
         for i in idx:
             A, B = draw(args.pairing, N, rng)
-            inp.append(xd[nb[i]][:, A].mean(1).reshape(-1, *x.shape[-2:]))   # (2(2K+1), H, W)
-            tgt.append(xd[i, B].mean(0))
+            if aug:                                   # AUGFAIR: the LEVER AUG transform (one dihedral per slab)
+                v = xd[nb[i]]
+                v = torch.rot90(v, int(rng_aug.integers(4)), dims=(-2, -1))
+                v = torch.flip(v, dims=(-1,)) if bool(rng_aug.integers(2)) else v
+                inp.append(v[:, A].mean(1).reshape(-1, *x.shape[-2:]))
+                tgt.append(v[args.slab, B].mean(0))
+            else:
+                inp.append(xd[nb[i]][:, A].mean(1).reshape(-1, *x.shape[-2:]))   # (2(2K+1), H, W)
+                tgt.append(xd[i, B].mean(0))
             sg.append(sd[i] / np.sqrt(len(A)))
         inp, tgt, sg = torch.stack(inp), torch.stack(tgt), torch.stack(sg)
         opt.zero_grad()
@@ -231,6 +242,7 @@ def main():
     t.add_argument("--seed", type=int, default=101)
     t.add_argument("--outdir", required=True)
     t.add_argument("--iters", type=int, default=CFG["ITERS"], help="smoke tests only")
+    t.add_argument("--aug", action="store_true", help="AUGFAIR: random in-plane dihedral transform, as LEVER AUG")
     e = sp.add_parser("eval")
     e.add_argument("--run", required=True)
     e.add_argument("--iter", type=int, required=True)
