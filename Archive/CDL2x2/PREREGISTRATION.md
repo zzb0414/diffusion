@@ -42,6 +42,30 @@ The design separates three things:
 
 The samples per step follow each recipe exactly: B × N for SUBM, B for SHUF.
 
+## Amendment (2026-11-13, before any CDL2x2 run; approved by the user)
+
+Their released code conditions CDLNet's thresholds on a spatial noise map ([B, 1, H, W], resized to the code
+resolution), not on a scalar σ. This 2×2 deliberately gives both networks the same per-slice scalar σ̂, for equal
+information and a clean network comparison.
+
+Consequences:
+- The CDLNet × theirs cell is therefore "their network and training with scalar conditioning", not their full
+  published method.
+- Voxel-wise conditioning (CDLNet per-pixel thresholds; a U-Net noise-map channel; map built only from the
+  repetitions being denoised, as in GAP-K2) is a planned follow-up.
+- Its scalar baseline is this 2×2.
+
+Implementation differences from their released demo, found after reading it (none changed):
+- **Iteration count:** they count the first analysis step in K.
+- **Final synthesis:** they share D with the first synthesis layer.
+- **Projection:** they project each (subband, channel) kernel separately.
+- **Initialization:** they start from raw unit-norm filters, with no 1/L step.
+- **Padding:** they use reflect padding.
+- **Optimizer:** their demo uses Adam 1e-5 with clip 0.5. Here it is Adam 1e-3 with clip 1, matched to our 3000-iteration
+  protocol.
+- **Stride:** their demo defaults to stride 1 and the paper's stride is unknown. Here it is 2, as in the original
+  CDLNet.
+
 ## Evaluation
 
 Split-half n_eff, signal region; 1104c (id 6, primary) and 1110 (id 8). Checkpoints 1000, 2000 and 3000;
