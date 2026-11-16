@@ -138,12 +138,24 @@ def classical(args):
     from _data import load_datasets
     _, meta, _ = load_datasets(args.datasets)
     idx = list(range(len(meta)))[:args.slices or None]
+    # Checkpoint: each finished slice is saved to <out>/parts/slice_<i>.json (plain text, written atomically);
+    # a rerun skips the slices already there, so an interrupted run resumes instead of restarting.
+    parts = os.path.join(args.out, "parts")
+    os.makedirs(parts, exist_ok=True)
+    part = lambda i: os.path.join(parts, f"slice_{i:03d}.json")
+    todo = [i for i in idx if not os.path.exists(part(i))]
+    print(f"{args.method}: {len(idx) - len(todo)}/{len(idx)} slices already done (resuming)", flush=True)
+    if todo:
+        with ProcessPoolExecutor(args.workers, initializer=_init, initargs=(args.datasets,)) as ex:
+            for n, (i, out) in enumerate(ex.map(_classical_task, [(args.method, i) for i in todo]), 1):
+                json.dump({str(p): rows for p, rows in out.items()}, open(part(i) + ".tmp", "w"))
+                os.replace(part(i) + ".tmp", part(i))
+                print(f"{args.method}: slice {len(idx) - len(todo) + n}/{len(idx)} done", flush=True)
     acc = {p: [] for p in GRID[args.method]}
-    with ProcessPoolExecutor(args.workers, initializer=_init, initargs=(args.datasets,)) as ex:
-        for n, (i, out) in enumerate(ex.map(_classical_task, [(args.method, i) for i in idx]), 1):
-            for p, rows in out.items():
-                acc[p] += rows
-            print(f"{args.method}: slice {n}/{len(idx)} done", flush=True)
+    for i in idx:
+        out = json.load(open(part(i)))
+        for p in GRID[args.method]:
+            acc[p] += out[str(p)]
     for p, rows in acc.items():
         write(os.path.join(args.out, f"eval_p{p}"), rows, dict(method=args.method, p=p, datasets=args.datasets,
                                                               splits="_common.splits", slab=K_SLAB))
