@@ -35,3 +35,5 @@ runs/**/*.done
 /.notes.git/
 # ckpt folders are junctions to E:\data\python\diffusion (tools/move_ckpts.py)
 runs/**/ckpt
+# local-only scan lists (scanner series ids; kept out of git)
+runs/**/*_scans.txt
