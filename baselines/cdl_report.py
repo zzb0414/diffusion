@@ -2,7 +2,7 @@
 """CDL2x2 report (Archive/CDL2x2/PREREGISTRATION.md): network (U-Net vs CDLNet) x training (SUBM vs Rep2Rep-Shuffle).
 
 ``--dry`` sets CDL_SUBM := SUBM3D and CDL_SHUF := SHUF3D (C2 = SHUF3D / SHUF3D = 1). Appends its section to
-WEEKEND_ITERATIONS.md once unless --dry.
+docs/experiments/23_CDL2x2_NETWORK_X_TRAINING.md once unless --dry.
 
     python baselines/cdl_report.py [--dry]
 """
@@ -95,7 +95,7 @@ def main():
     os.makedirs(os.path.join(R.REPO, "runs", "cdl", "report"), exist_ok=True)
     json.dump({"primary": {k: v for k, (v, _) in prim.items()}, "claim": bool(claim)},
               open(os.path.join(R.REPO, "runs", "cdl", "report", "summary.json"), "w"), indent=2)
-    log = os.path.join(R.REPO, "WEEKEND_ITERATIONS.md")
+    log = os.path.join(R.REPO, "docs/experiments/23_CDL2x2_NETWORK_X_TRAINING.md")
     if HEAD not in open(log, encoding="utf-8").read():
         with open(log, "a", encoding="utf-8") as f:
             f.write("\n---\n\n" + "\n".join(L) + "\n")

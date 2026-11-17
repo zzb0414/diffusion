@@ -6,7 +6,7 @@ Reads runs/sm2/<arm>_s<seed>/eval_it<iter>/neff.csv (``_gr_eval.py``; split-half
 dataset, a) and per held-out fold k, the checkpoint and the dial r are chosen jointly on the OTHER folds' slices of
 that dataset (lowest mean 1/n_eff, i.e. split-half MSE; no ground truth), then applied to fold k. Per slice: mean of
 log n_eff over the arm's seeds. Ratios: geometric mean over slices of the per-slice ratio, Wilcoxon over slices, 90%
-bootstrap CI. ``--dry`` sets SUB := PER (P1 = 1). Appends its log section to WEEKEND_ITERATIONS.md once unless --dry.
+bootstrap CI. ``--dry`` sets SUB := PER (P1 = 1). Appends its log section to docs/experiments/14_SM2_SUBJ_DENOISE_MEAN_VS_EACH_ASL.md once unless --dry.
 
     python experiments/_sm2_report.py [--dry]
 """
@@ -105,7 +105,7 @@ def main():
     print("\n".join(L))
     os.makedirs(os.path.join(RUNS, "report"), exist_ok=True)
     json.dump({"primary": prim}, open(os.path.join(RUNS, "report", "summary.json"), "w"), indent=2)
-    log = os.path.join(REPO, "WEEKEND_ITERATIONS.md")
+    log = os.path.join(REPO, "docs/experiments/14_SM2_SUBJ_DENOISE_MEAN_VS_EACH_ASL.md")
     if HEAD not in open(log, encoding="utf-8").read():
         with open(log, "a", encoding="utf-8") as f:
             f.write("\n---\n\n" + "\n".join(L) + "\n")

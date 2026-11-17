@@ -4,7 +4,7 @@
 n_eff = sigma^2 / mse_gt_head per test image. Per (design, n_vol, seed, a) and per test volume, the checkpoint and the dial
 r are chosen jointly from the OTHER volumes' split-half MSE (no ground truth). Per volume: geometric mean over its 8
 images; seeds: mean of log n_eff per volume. Band transfer T1..T5 at the same choice (arithmetic means). ``--dry`` sets
-SUB := PER (ratio 1, difference 0). Appends the log section to WEEKEND_ITERATIONS.md once unless --dry.
+SUB := PER (ratio 1, difference 0). Appends the log section to docs/experiments/13_MEAN_DENOISE_MEAN_VS_EACH_FASTMRI.md once unless --dry.
 
     python resolution/mean_report.py [--dry]
 """
@@ -102,7 +102,7 @@ def main():
     print("\n".join(L))
     os.makedirs(os.path.join(REPO, "runs", MDIR, "report"), exist_ok=True)
     json.dump({"primary": prim}, open(os.path.join(REPO, "runs", MDIR, "report", "summary.json"), "w"), indent=2)
-    log = os.path.join(REPO, "WEEKEND_ITERATIONS.md")
+    log = os.path.join(REPO, "docs/experiments/13_MEAN_DENOISE_MEAN_VS_EACH_FASTMRI.md")
     if HEAD not in open(log, encoding="utf-8").read():
         with open(log, "a", encoding="utf-8") as f:
             f.write("\n---\n\n" + "\n".join(L) + "\n")

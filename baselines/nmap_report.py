@@ -3,7 +3,7 @@
 
 Selection and statistics: base3_report (checkpoint and r cross-fitted over slice folds, mean log n_eff over seeds,
 geometric mean over slices, Wilcoxon, 90% bootstrap CI). ``--dry`` sets every map arm := its scalar twin (all
-primaries = 1). Appends its section to WEEKEND_ITERATIONS.md once unless --dry.
+primaries = 1). Appends its section to docs/experiments/24_NMAP_NOISE_MAP_CONDITIONING.md once unless --dry.
 
     python baselines/nmap_report.py [--dry]
 """
@@ -56,7 +56,7 @@ def main():
     print("\n".join(L))
     os.makedirs(os.path.join(BR.REPO, "runs", "nmap", "report"), exist_ok=True)
     json.dump(prim, open(os.path.join(BR.REPO, "runs", "nmap", "report", "summary.json"), "w"), indent=2)
-    log = os.path.join(BR.REPO, "WEEKEND_ITERATIONS.md")
+    log = os.path.join(BR.REPO, "docs/experiments/24_NMAP_NOISE_MAP_CONDITIONING.md")
     if HEAD not in open(log, encoding="utf-8").read():
         with open(log, "a", encoding="utf-8") as f:
             f.write("\n---\n\n" + "\n".join(L) + "\n")

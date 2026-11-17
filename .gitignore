@@ -27,3 +27,11 @@ runs/_*/
 runs/**/*.npy
 
 runs/**/*.done
+
+# Notes for us (not version-controlled here; history in the local .notes.git store, see RULES.md section 8)
+/RULES.md
+/CLAUDE.md
+/docs/
+/.notes.git/
+# ckpt folders are junctions to E:\data\python\diffusion (tools/move_ckpts.py)
+runs/**/ckpt

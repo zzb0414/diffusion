@@ -45,7 +45,7 @@ def main():
     print("\n".join(L))
     os.makedirs(os.path.join(REPO, "runs", "gap", "report"), exist_ok=True)
     json.dump({"primary": prim}, open(os.path.join(REPO, "runs", "gap", "report", "summary_k2.json"), "w"), indent=2)
-    log = os.path.join(REPO, "WEEKEND_ITERATIONS.md")
+    log = os.path.join(REPO, "docs/experiments/16_GAP_WHY_ASL_DENOISE_MEAN_GAIN_IS_SMALL.md")
     if HEAD not in open(log, encoding="utf-8").read():
         with open(log, "a", encoding="utf-8") as fh:
             fh.write("\n---\n\n" + "\n".join(L) + "\n")

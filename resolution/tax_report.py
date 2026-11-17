@@ -4,7 +4,7 @@
 Arms (fastMRI, matrix 160, S_K from RES_SK, 62 volumes, seeds 101-102): SUBW (sample weight = target precision N - m),
 SUBM (m drawn proportional to m), compared with the MEAN-SNR runs of SUB and A at the same S_K (same eval CSVs, same
 selection without ground truth as ``mean_report``). ``--dry`` sets SUBW := SUBM := SUB (ratios 1).
-Appends its log section to WEEKEND_ITERATIONS.md once per S_K unless --dry.
+Appends its log section to docs/experiments/13_MEAN_DENOISE_MEAN_VS_EACH_FASTMRI.md once per S_K unless --dry.
 
     RES_SK=6 python resolution/tax_report.py [--dry]
 """
@@ -70,7 +70,7 @@ def main():
     print("\n".join(L))
     os.makedirs(os.path.join(R.REPO, "runs", R.MDIR, "report_tax"), exist_ok=True)
     json.dump({"primary": prim}, open(os.path.join(R.REPO, "runs", R.MDIR, "report_tax", "summary.json"), "w"), indent=2)
-    log = os.path.join(R.REPO, "WEEKEND_ITERATIONS.md")
+    log = os.path.join(R.REPO, "docs/experiments/13_MEAN_DENOISE_MEAN_VS_EACH_FASTMRI.md")
     if HEAD not in open(log, encoding="utf-8").read():
         with open(log, "a", encoding="utf-8") as f:
             f.write("\n---\n\n" + "\n".join(L) + "\n")

@@ -20,7 +20,7 @@ ap.add_argument("--dry", action="store_true")
 ap.add_argument("--set", default="base", choices=["base", "dl", "ddm2"])
 A = ap.parse_args()
 DRY, SET = A.dry, A.set
-OUT, MD = "runs/base/report" + ("" if SET == "base" else "_dl"), "WEEKEND_ITERATIONS.md"
+OUT, MD = "runs/base/report" + ("" if SET == "base" else "_dl"), "docs/experiments/09_BASE_BASELINES_FIRST_ROUND.md"
 HEAD = {"base": "## RUN 2026-10-30 — BASE: the method vs conventional and self-supervised baselines",
         "dl": "## RUN 2026-10-31 — BASE-DL: the method vs self-supervised deep-learning baselines",
         "ddm2": "## RUN 2026-11-02 — BASE-DDM2: the method vs a DDM2-like baseline"}[SET]

@@ -14,7 +14,7 @@ Variants per method:
 Primary (Holm over 6): ours / baseline (+ dial) on 1104c at a = 1 and a = 9, for BM4D, DDM2, R2R-CDL.
 
 ``--dry`` points every method at existing full-split R2R / LEVER evaluations (DDM2 := R2R-CDL := SHUF3D, so their
-primaries are equal) to test the code. Appends its section to WEEKEND_ITERATIONS.md once unless --dry.
+primaries are equal) to test the code. Appends its section to docs/experiments/25_BASE3_MAIN_TABLE_BASELINES.md once unless --dry.
 
     python baselines/base3_report.py [--dry]
 """
@@ -152,7 +152,7 @@ def main():
     print("\n".join(L))
     os.makedirs(os.path.join(B3, "report"), exist_ok=True)
     json.dump(prim, open(os.path.join(B3, "report", "summary.json"), "w"), indent=2)
-    log = os.path.join(REPO, "WEEKEND_ITERATIONS.md")
+    log = os.path.join(REPO, "docs/experiments/25_BASE3_MAIN_TABLE_BASELINES.md")
     if HEAD not in open(log, encoding="utf-8").read():
         with open(log, "a", encoding="utf-8") as f:
             f.write("\n---\n\n" + "\n".join(L) + "\n")

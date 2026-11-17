@@ -17,7 +17,7 @@ os.chdir(ROOT)
 ap = argparse.ArgumentParser()
 ap.add_argument("--dry", action="store_true")
 DRY = ap.parse_args().dry
-OUT, MD = "runs/gr/report", "WEEKEND_ITERATIONS.md"
+OUT, MD = "runs/gr/report", "docs/experiments/07_GROUND_TARGET_SIZE_DENOISE_MEAN_ADAPTIVE_R.md"
 HEAD = "## RUN 2026-10-29 — GROUND results (KR: is k marginal? SM: denoise the mean vs denoise each)"
 RATIOS = (0.0, 1 / 12, 1 / 6, 0.25, 1 / 3, 0.5)
 COL = lambda r: "neff_r%.4f" % r

@@ -13,22 +13,19 @@ This folder implements three generative/denoising backbones — DDPM, DDIM, and 
 | [`dsm.py`](dsm.py) | `DSM` — Song & Ermon 2019: geometric sigma schedule, score matching, annealed predictor-corrector Langevin sampling. `DSMTrainer` for the multi-level batch regime. |
 | [`train.py`](train.py) | `DiffusionTrainer` — shared `loss(x)`-driven loop that trains either a DDPM or DSM model. |
 | [`n2n.py`](n2n.py) | `N2N_DDPM` / `N2N_DSM` — Tweedie Noise2Noise objectives on each backbone (total-noise labels, multi-realization and subset-averaging losses), plus `pack_pair`, `draw_pair_batch`, and denoise samplers (`denoise_to`, conditional/unconditional). |
-| [`CHANGELOG.md`](CHANGELOG.md) | Design rationale and change history grouped per source function. |
-| [`experiments/`](experiments/) | Scripts for the real-ASL N2N experiments, mapped to the findings they support — see its [README](experiments/README.md). |
-| [`docs/RESEARCH_NOTES.md`](docs/RESEARCH_NOTES.md) | **Start here.** Findings with status labels (established / supported / hypothesis) and the draft roadmap toward a full article. |
-| [`docs/ARGUMENT_N2N_vs_averaging.md`](docs/ARGUMENT_N2N_vs_averaging.md) | Evidence summary: averaging N2N-denoised acquisitions vs plain averaging, generated from the results. |
-| [`docs/ABSTRACT_draft.md`](docs/ABSTRACT_draft.md) | Generated draft of the ISMRM abstract (the submitted version is frozen). |
-| [`WEEKEND_ITERATIONS.md`](WEEKEND_ITERATIONS.md) | Experiment log (append-only; sections generated from result files). Entries before R3 used flawed training — see *Known limits*. |
-| [`legacy/`](legacy/) | The original Shepp-Logan foundation: `demo.py` / `demo.ipynb` (DDPM / DDIM / DSM showcase), `n2n.ipynb`, `fid.py`, `data_loader.py`, sample figures. Weights (`legacy/saved_models/`) stay local. Run from the repo root with `legacy/` on the path. |
-| `runs/`, `checkpoints/`, `Archive/` | Per-run configs, logs and stdout; checkpoint manifests with sha256; pre-registrations and verbatim stdout. Weights, CSVs and figures stay local (see `.gitignore`). |
+| [`experiments/`](experiments/) | Shared ASL data loading, scoring and the GAP-series mechanism experiments — see its [README](experiments/README.md). |
+| [`baselines/`](baselines/) | Competing methods re-implemented in this repository's harness (BM3D / BM4D, DDM2, Rep2Rep / Rep2Rep-Shuffle, CDLNet) and the main-table evaluation — see its [README](baselines/README.md). |
+| [`natural/`](natural/), [`resolution/`](resolution/) | Ground-truth validation on natural images and on fastMRI with added noise. |
+| [`tools/`](tools/) | Housekeeping utilities (e.g. moving model weights to a data drive). |
+| `runs/`, `checkpoints/`, `Archive/` | Per-run configs, logs and stdout; checkpoint manifests with sha256; pre-registrations (`Archive/<ID>/PREREGISTRATION*.md`, committed before each analysis was run). Weights, CSVs and figures stay local (see `.gitignore`). |
+
+Working notes, the experiment log and drafts are kept locally (not in this repository).
 
 ## Quick start
 
-```bash
-PYTHONPATH=. python legacy/demo.py   # trains DDPM + DSM briefly on toy blobs and reports FID
-```
-
-The real-ASL experiments start from [`experiments/README.md`](experiments/README.md).
+The real-ASL pipeline starts from [`baselines/README.md`](baselines/README.md) (main-table evaluation) and
+[`experiments/README.md`](experiments/README.md) (data loading and scoring). Early toy demos (Shepp–Logan DDPM / DSM) were
+retired from the repository on 2026-11-17 (last present at tag `pre-trim-2026-11-17`).
 
 ## Models
 
@@ -57,21 +54,20 @@ A training input is already noisy (σ_y), so perturbing it by σ_add leaves **to
 - `N2N_DSM.loss_subset(x, sigma_y, ...)` — denoise the mean of a random m-subset; target = mean of the rest.
 - `noise_norm=True, sigma_ref=...` — per-sample weight (σ_ref/σ_tot)^p (p = 1 L1, 2 MSE) so errors at every noise level count equally.
 - `N2N_DDPM.loss(pair, sigma_y=...)` — the same fix for the DDPM backbone, in the VE-equivalent coordinate λ = √(1−ᾱ)/√ᾱ.
-- `denoise_to(y, sigma_task, target_ratio)` (both backbones) — evaluate at the map's own noise, nothing injected, and take one deterministic DDIM step to `target_ratio × sigma_task`: `out = x0_hat + target_ratio·(y − x0_hat)`. `0` is the full Tweedie estimate. The best ratio depends on how many denoised maps are averaged afterwards, not on the training target (see `docs/RESEARCH_NOTES.md`, notes 2–4).
+- `denoise_to(y, sigma_task, target_ratio)` (both backbones) — evaluate at the map's own noise, nothing injected, and take one deterministic DDIM step to `target_ratio × sigma_task`: `out = x0_hat + target_ratio·(y − x0_hat)`. `0` is the full Tweedie estimate. The best ratio depends on how many denoised maps are averaged afterwards, not on the training target (see the research notes, notes 2–4).
 
 Without `sigma_y` every loss falls back to the legacy behaviour (kept bit-identical so logged runs reproduce); legacy samplers are marked as such.
 
 ## Results on real ASL data
-Ten mandated repetitions per slice, 34 slices. Denoising each repetition with the N2N model and then averaging beats plain averaging of the same repetitions on every slice, in a pre-registered 5-fold cross-validation where each slice is scored only by a model that never saw it; most of that gain is also available to an idealised Gaussian smoother, and the network's own edge comes from removing coarse-scale noise. Numbers, method, limits and reproduction: [`docs/ARGUMENT_N2N_vs_averaging.md`](docs/ARGUMENT_N2N_vs_averaging.md).
-
-```bash
-python experiments/_cv_train.py --fold K      # K = 0..4, the fixed R3 recipe
-python experiments/_cv_eval.py                # pre-registered endpoints, figures, maps
-python experiments/_cv_report.py              # log section + argument document
-```
+Ten repetitions per slice. Denoising and then averaging beats plain averaging of the same repetitions, measured
+without ground truth by a split-half effective-number-of-averages estimator, in pre-registered cross-validated
+experiments (each slice is scored only by a model that never saw it). The evaluation protocol and results are kept in
+the local working notes.
 
 ## Data
-The ASL data (`../asl_for_diffusion/dataset{1,2,3}.npy`) is not included. For other storage formats, `legacy/data_loader.py` is a template: subclass `ChannelImageDataset` and implement `_load` (npz, nifti, h5, folder of `.npy`); `build_dataloader` / `dataloader_from_dir` wrap it.
+The ASL data (`../asl_for_diffusion/`, organized by coil and role with a `manifest.json`) are not included. Model
+weights live on a separate data drive; each `runs/**/ckpt/` folder is a directory junction to it (see
+`tools/move_ckpts.py`).
 
 ## Notes
 - Complex images are stored as two real channels (Real, Imag) in `[-1, 1]`.
@@ -82,5 +78,5 @@ The ASL data (`../asl_for_diffusion/dataset{1,2,3}.npy`) is not included. For ot
 - **Superseded runs.** Log entries before R3 (R0–R2, SR_SWEEP, FRONTIER, SRSTR_01) trained with legacy added-noise labels **and** a channel layout that paired Re/Re and Im/Im instead of Re/Im (`pack_joint` / `pack` built `[Re1..ReN, Im1..ImN]` where `loss_multireal` expects `[Re1, Im1, Re2, Im2, ...]`). Their conclusions do not carry over; their scripts and outputs were removed on 2026-10-29 (the log keeps their sections as history). The local ASL notebooks still contain that `pack_joint`.
 - **DDPM total-noise path** is implemented and unit-tested (rung mapping, forward-marginal lifting, decoders) but not yet trained or validated on data.
 - **Experiment scripts** hardcode the repo root as an absolute Windows path (`DIFF = r"..."` near the top) — edit it for your clone. The ASL data is not included.
-- **Not committed:** model weights (sha256 in `checkpoints/*/MANIFEST.md`), per-slice CSVs and figures. CSVs and PNGs written on the originating workstation are encrypted at rest (E-SafeNet) and unreadable elsewhere; every number is in the plain-text logs and `docs/`. Earlier commits contain encrypted R3/R4 figures; they are no longer tracked.
-- **Local checkpoints** were pruned on 2026-10-29 to the iterations that reported results use (rules in `experiments/_prune_runs.py`).
+- **Not committed:** model weights (sha256 in `checkpoints/*/MANIFEST.md`), per-slice CSVs and figures. CSVs and PNGs written on the originating workstation are encrypted at rest (E-SafeNet) and unreadable elsewhere; every number is in the plain-text logs. Earlier commits contain encrypted R3/R4 figures; they are no longer tracked.
+- **Local checkpoints** were pruned on 2026-10-29 to the iterations that reported results use; since 2026-11-17 they live on a data drive behind junctions.

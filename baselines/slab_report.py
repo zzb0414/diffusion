@@ -3,7 +3,7 @@
 
 Reuses ``r2r_report`` (reading, cross-fitted selection, statistics); adds PER3D / SUBM3D (runs/slab) and HYB3D, the
 cross-fitted choice among PER3D and SUBM3D (arm, checkpoint, r) per a and fold. ``--dry`` sets SHUF3D := PER3D and
-SUBM3D := SHUF3D (P1 = P2 = 1). Appends its section to WEEKEND_ITERATIONS.md once unless --dry.
+SUBM3D := SHUF3D (P1 = P2 = 1). Appends its section to docs/experiments/19_SLAB_SLICE_CONTEXT_VS_REP2REP_SHUFFLE.md once unless --dry.
 
     python baselines/slab_report.py [--dry]
 """
@@ -113,7 +113,7 @@ def main():
     os.makedirs(os.path.join(R.REPO, "runs", "slab", "report"), exist_ok=True)
     json.dump({"primary": prim, "claim": bool(claim)},
               open(os.path.join(R.REPO, "runs", "slab", "report", "summary.json"), "w"), indent=2)
-    log = os.path.join(R.REPO, "WEEKEND_ITERATIONS.md")
+    log = os.path.join(R.REPO, "docs/experiments/19_SLAB_SLICE_CONTEXT_VS_REP2REP_SHUFFLE.md")
     if HEAD not in open(log, encoding="utf-8").read():
         with open(log, "a", encoding="utf-8") as f:
             f.write("\n---\n\n" + "\n".join(L) + "\n")

@@ -2,7 +2,7 @@
 """WHY report (Archive/WHY/PREREGISTRATION.md): gaps G1 (no dial), G3 (training-level coverage), G4 (fixed budget).
 
 Reuses ``r2r_report`` (reading, cross-fitted selection) and ``slab_report.ratio`` (statistics). ``--dry`` sets
-SHUFU := SHUF and F25 := SHUF (T1a = T1b = 1, T2 = 0). Appends its section to WEEKEND_ITERATIONS.md once unless --dry.
+SHUFU := SHUF and F25 := SHUF (T1a = T1b = 1, T2 = 0). Appends its section to docs/experiments/21_WHY_REP2REP_SHUFFLE_DESIGN_GAPS.md once unless --dry.
 
     python baselines/why_report.py [--dry]
 """
@@ -117,7 +117,7 @@ def main():
     os.makedirs(os.path.join(R.REPO, "runs", "why", "report"), exist_ok=True)
     json.dump({k: v for k, (v, _) in prim.items()}, open(os.path.join(R.REPO, "runs", "why", "report", "summary.json"), "w"),
               indent=2)
-    log_ = os.path.join(R.REPO, "WEEKEND_ITERATIONS.md")
+    log_ = os.path.join(R.REPO, "docs/experiments/21_WHY_REP2REP_SHUFFLE_DESIGN_GAPS.md")
     if HEAD not in open(log_, encoding="utf-8").read():
         with open(log_, "a", encoding="utf-8") as f:
             f.write("\n---\n\n" + "\n".join(L) + "\n")

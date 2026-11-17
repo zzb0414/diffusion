@@ -5,7 +5,7 @@ Selection and statistics as ``experiments/_subj_report.py``: per (arm, seed, dat
 checkpoint (and r, where allowed) minimizing mean 1/n_eff on the test subject's other folds; per slice the mean log
 n_eff over seeds; ratio = geometric mean over slices, Wilcoxon over slices, 90% bootstrap CI. R2R arms "as published"
 are restricted to r = 0; "+dial" lets them choose r like ours. ``--dry`` sets R2R-SHUF3D := PER (P1 = P2 = 1).
-Appends its log section to WEEKEND_ITERATIONS.md once unless --dry.
+Appends its log section to docs/experiments/18_R2R_OURS_VS_REP2REP.md once unless --dry.
 
     python baselines/r2r_report.py [--dry]
 """
@@ -124,7 +124,7 @@ def main():
     print("\n".join(L))
     os.makedirs(os.path.join(REPO, "runs", "r2r", "report"), exist_ok=True)
     json.dump({"primary": prim}, open(os.path.join(REPO, "runs", "r2r", "report", "summary.json"), "w"), indent=2)
-    log = os.path.join(REPO, "WEEKEND_ITERATIONS.md")
+    log = os.path.join(REPO, "docs/experiments/18_R2R_OURS_VS_REP2REP.md")
     if HEAD not in open(log, encoding="utf-8").read():
         with open(log, "a", encoding="utf-8") as f:
             f.write("\n---\n\n" + "\n".join(L) + "\n")

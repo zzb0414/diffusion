@@ -18,7 +18,7 @@ os.chdir(D.REPO)
 ap = argparse.ArgumentParser()
 ap.add_argument("--dry", action="store_true")
 DRY = ap.parse_args().dry
-OUT, MD = "runs/nat/report", "WEEKEND_ITERATIONS.md"
+OUT, MD = "runs/nat/report", "docs/experiments/10_NAT_NATURAL_IMAGE_GROUND_TRUTH_VALIDATION.md"
 HEAD = "## RUN 2026-11-01 — NAT: step 3, ground-truth validation on natural images"
 CONDS = ("W05", "C05", "W20", "W50")
 LEARNED = ("ours", "avg9", "avgu", "sup", "n2n", "ne2ne", "r2r", "n2s")

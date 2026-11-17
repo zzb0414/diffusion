@@ -5,7 +5,7 @@ Reads runs/gap/scale/<model>/eval_it<iter>/neff.csv (``_scale_eval.py``; unseen 
 truth as ``_subj_report``: per (model seed, a) and slice fold k, the (iter, c, r) with the lowest mean 1/n_eff over the
 other folds. Three label policies: "c = 1" (the current decoder; reproduces ASL-SUBJ / ASL-COIL), "tuned c" (c from
 SCALES chosen with iter and r), "brain" (c = the slice's in-signal / whole-image noise std ratio, no tuning). Text only;
-appends to WEEKEND_ITERATIONS.md once unless --dry (--dry: every model := PER s101, every ratio 1).
+appends to docs/experiments/16_GAP_WHY_ASL_DENOISE_MEAN_GAIN_IS_SMALL.md once unless --dry (--dry: every model := PER s101, every ratio 1).
 
     python experiments/_gap_report.py [--dry]
 """
@@ -120,7 +120,7 @@ def main():
     print("\n".join(L))
     os.makedirs(os.path.join(REPO, "runs", "gap", "report"), exist_ok=True)
     json.dump({"primary": prim}, open(os.path.join(REPO, "runs", "gap", "report", "summary_scale.json"), "w"), indent=2)
-    log = os.path.join(REPO, "WEEKEND_ITERATIONS.md")
+    log = os.path.join(REPO, "docs/experiments/16_GAP_WHY_ASL_DENOISE_MEAN_GAIN_IS_SMALL.md")
     if HEAD not in open(log, encoding="utf-8").read():
         with open(log, "a", encoding="utf-8") as f:
             f.write("\n---\n\n" + "\n".join(L) + "\n")

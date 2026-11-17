@@ -2,7 +2,7 @@
 """LEVER report (Archive/LEVER/PREREGISTRATION.md): SUBM3D training changes vs Rep2Rep-Shuffle (SHUF3D + dial).
 
 Reuses ``r2r_report`` / ``slab_report`` (reading, cross-fitted selection, statistics). ``--dry`` sets every lever arm
-:= SHUF3D's evaluations (all primaries = 1; needs no lever run). Appends its section to WEEKEND_ITERATIONS.md once unless --dry.
+:= SHUF3D's evaluations (all primaries = 1; needs no lever run). Appends its section to docs/experiments/20_LEVER_TRAINING_LEVERS_VS_REP2REP_SHUFFLE.md once unless --dry.
 
     python baselines/lever_report.py [--dry]
 """
@@ -78,7 +78,7 @@ def main():
     os.makedirs(os.path.join(R.REPO, "runs", "lever", "report"), exist_ok=True)
     json.dump({"primary": prim, "claim": ok}, open(os.path.join(R.REPO, "runs", "lever", "report", "summary.json"), "w"),
               indent=2)
-    log = os.path.join(R.REPO, "WEEKEND_ITERATIONS.md")
+    log = os.path.join(R.REPO, "docs/experiments/20_LEVER_TRAINING_LEVERS_VS_REP2REP_SHUFFLE.md")
     if HEAD not in open(log, encoding="utf-8").read():
         with open(log, "a", encoding="utf-8") as f:
             f.write("\n---\n\n" + "\n".join(L) + "\n")

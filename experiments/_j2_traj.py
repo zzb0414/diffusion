@@ -49,7 +49,7 @@ def main():
     L += ["", "Zero-shot fastMRI DT models (GAP F1, no ASL training), a = 9, best r, fastMRI it 1000 / 2000 / 3000: "
           + "; ".join(f"{arm} " + " / ".join(f"{x:.1f}" for x in v) for arm, v in zs.items()) + "."]
     print("\n".join(L))
-    log = os.path.join(REPO, "WEEKEND_ITERATIONS.md")
+    log = os.path.join(REPO, "docs/experiments/16_GAP_WHY_ASL_DENOISE_MEAN_GAIN_IS_SMALL.md")
     if L[0] not in open(log, encoding="utf-8").read():
         with open(log, "a", encoding="utf-8") as fh:
             fh.write("\n---\n\n" + "\n".join(L) + "\n")

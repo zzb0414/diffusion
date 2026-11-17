@@ -4,7 +4,7 @@
 n_eff = sigma^2 / mse_gt_head per test image; the dial r is chosen per (arm, seed, setting, M, a) and per test volume
 from the OTHER volumes' split-half MSE (no ground truth). Per volume: geometric mean over its images; seeds: geometric
 mean per volume; ratios are per volume (15). ``--dry`` sets C := B (every C/B ratio must be 1). Appends the log section
-to WEEKEND_ITERATIONS.md once (guarded by its heading) unless --dry.
+to docs/experiments/12_RES_ONE_DENOISER_ACROSS_RESOLUTIONS.md once (guarded by its heading) unless --dry.
 
     python resolution/report.py [--dry]
 """
@@ -112,7 +112,7 @@ def main():
     os.makedirs(os.path.join(REPO, "runs", Dd.RUN_DIR, "report"), exist_ok=True)
     json.dump({"primary": {f"{M}|{a}": v for (M, a), v in prim.items()}, "estimator": {f"{M}|{a}": v for (M, a), v in est.items()}},
               open(os.path.join(REPO, "runs", Dd.RUN_DIR, "report", "summary.json"), "w"), indent=2)
-    log = os.path.join(REPO, "WEEKEND_ITERATIONS.md")
+    log = os.path.join(REPO, "docs/experiments/12_RES_ONE_DENOISER_ACROSS_RESOLUTIONS.md")
     if HEAD not in open(log, encoding="utf-8").read():
         with open(log, "a", encoding="utf-8") as f:
             f.write("\n---\n\n" + "\n".join(L) + "\n")

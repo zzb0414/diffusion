@@ -70,6 +70,6 @@ L += ["", "Differences (paired over 68 images): " + "; ".join(
     for c in CONDS for x, y in (("sub", "ours"), ("sub", "bm3d"), ("subsup", "sup")) for a in (1, 9)) + ".", "",
       "**Data:** `runs/nat/eval/{W05,C05}/{sub,subsup}.csv`, `runs/nat/report/summary_sub.json`. **Commands:** "
       "`bash runs/nat/queue_sub.sh`; `python natural/report_sub.py`.", ""]
-if HEAD not in open("WEEKEND_ITERATIONS.md", encoding="utf-8").read():
-    open("WEEKEND_ITERATIONS.md", "a", encoding="utf-8").write("\n".join(L))
+if HEAD not in open("docs/experiments/10_NAT_NATURAL_IMAGE_GROUND_TRUTH_VALIDATION.md", encoding="utf-8").read():
+    open("docs/experiments/10_NAT_NATURAL_IMAGE_GROUND_TRUTH_VALIDATION.md", "a", encoding="utf-8").write("\n".join(L))
 print("\n".join(L))

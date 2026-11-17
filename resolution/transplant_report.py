@@ -2,7 +2,7 @@
 """GAP B report (Archive/GAP/PREREGISTRATION_B.md). Reads runs/gap/b/eval/<arm>_<noise>_s<seed>_it<iter>.csv
 (transplant_eval.py). Selection without ground truth exactly as mean_report (per test volume, checkpoint and r from the
 other volumes' split-half MSE; seeds averaged in log n_eff). n_eff = SIG^2 / mse_gt_head. ``--dry`` sets every model :=
-A_W (ratios 1). Appends the log section to WEEKEND_ITERATIONS.md once unless --dry.
+A_W (ratios 1). Appends the log section to docs/experiments/16_GAP_WHY_ASL_DENOISE_MEAN_GAIN_IS_SMALL.md once unless --dry.
 
     python resolution/transplant_report.py [--dry]
 """
@@ -88,7 +88,7 @@ def main():
     print("\n".join(L))
     os.makedirs(os.path.join(REPO, "runs", "gap", "report"), exist_ok=True)
     json.dump({"primary": prim, "gain_W": gW, "share": share}, open(os.path.join(REPO, "runs", "gap", "report", "summary_b.json"), "w"), indent=2)
-    log = os.path.join(REPO, "WEEKEND_ITERATIONS.md")
+    log = os.path.join(REPO, "docs/experiments/16_GAP_WHY_ASL_DENOISE_MEAN_GAIN_IS_SMALL.md")
     if HEAD not in open(log, encoding="utf-8").read():
         with open(log, "a", encoding="utf-8") as f:
             f.write("\n---\n\n" + "\n".join(L) + "\n")
