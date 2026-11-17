@@ -91,7 +91,11 @@ def classical_decoder(method, p):
                 else:
                     import bm4d
                     vol = np.moveaxis(vnb[:, b, ch], 0, -1)                       # (H, W, 2K+1)
-                    out[b, ch] = np.asarray(bm4d.bm4d(vol, sigma_psd=p * s))[:, :, K]
+                    # num_threads = 1: the library default (0 = all cores) ignores OMP_NUM_THREADS and, with
+                    # several worker processes, thrashes (2026-11-17: ~20 threads per call, 85% kernel time,
+                    # ~100 CPU-s per call vs ~5 s single-threaded). Single-threaded is also the deterministic mode.
+                    pr = bm4d.BM4DProfile(); pr.num_threads = 1
+                    out[b, ch] = np.asarray(bm4d.bm4d(vol, sigma_psd=p * s, profile=pr))[:, :, K]
         return out
     return dec
 
