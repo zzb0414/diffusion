@@ -1,0 +1,78 @@
+# PRO1: ours vs the main-table baselines on fastMRI prostate DWI (pre-registration)
+
+Drafted 2026-11-18; decisions approved by the user 2026-11-18 (split, b = 1000 only, phase processing, BM4D on a
+few slices overnight, smoke tests first). Smoke tests passed 2026-11-18 (below). Binding from this commit on;
+nothing below has been run on the full data.
+
+## Why
+BASE3 established the main table on ASL (two subjects, one test scan). The article and the architecture-change rule
+need a second domain: public data, many subjects, an exam-level test. PRO1 replicates BASE3 on fastMRI prostate DWI
+with the same methods, scorer and tests.
+
+## Data (fixed; `E:\data\python\diffusion\prostate\dataset\`, PQC 2026-11-18)
+- **b = 1000 only** (user). Unit: one exam × one diffusion direction ("scan", ids "P<exam><x|y|z>"): N = 12 averages,
+  complex, per-average low-res phase removed (σ = 4 px; user: start simple), authors' flip and 100×100 crop, then
+  centre crop to **96×96** at load (U-Net needs multiples of 8; every method alike). Scans have 28–35 slices.
+- Split (`dataset/split.json`, seed 20261118; user: 12 validation / 12 test): training = the 38 training-only exams
+  (114 scans, 3459 slices); validation (selection only) 005 007 008 014 021 039 046 047 048 049 061 069; test 016 018
+  023 024 026 032 038 052 053 065 068 073.
+
+## Scoring
+- `base3.score` (split-half n_eff, signal region), N = 12, a ∈ {1, 2, 3, 6, 9, 11}, 12 fixed splits per a
+  (`_common.splits(a, 12, 12)`; all 12 for a = 1 and 11). Inputs: the A half only; image methods act on the A-half
+  mean at σ̂/√a. Driver: `prostate/pro1.py` (per-slice checkpoints).
+- **Selection on the validation exams** (replaces ASL's slice-fold cross-fitting): per method and per a, the
+  configuration (checkpoint for learned methods, p for BM4D, seed kept separate) and dial r maximizing the mean
+  log n_eff over the validation slices; then frozen and applied to test. "As published" versions use r = 0 and the
+  last checkpoint, without selection.
+- **Statistical unit: the test exam.** Per exam: geometric mean of n_eff over its scored slices (all directions).
+  Ratio ours / baseline: geometric mean over the 12 exams; Wilcoxon signed-rank over exams (two-sided); 90% bootstrap
+  CI resampling exams. Slice-level numbers descriptive only.
+
+## Methods (as BASE3; budgets unchanged: 3000 iterations, checkpoints every 500, seeds 101 and 102)
+| Method | Version |
+|---|---|
+| Plain averaging | r = 1 |
+| **BM4D** (+ dial) | bm4d 4.2.5, 5-slice slab of the A-mean, Re/Im separately, σ_psd = p·σ̂/√a, p ∈ {0.5, 0.75, 1, 1.5}, single-threaded workers |
+| **DDM2** (+ dial) | `ddm2_cur.py` stage I (2000 it used) + stage III, retrained on the training exams |
+| **Rep2Rep-Shuffle + CDLNet** (+ dial) | `cdlnet.py --train shuf --slab 2` (CDL_SHUF, scalar σ̂), retrained |
+| **Ours** | LEVER AUG: `slab_ours.py --mode subm --slab 2 --aug`, selector + dial, retrained |
+Training data stay in CPU memory (`--data-on-cpu`; the 3.3 GB set does not fit next to the model on the 8 GB GPU);
+the default path of every script is unchanged (verified bit-identical).
+
+## Scored slices
+- **Learned methods and plain averaging:** every slice of every validation and test scan.
+- **BM4D comparison** (CPU ≈ 56 min per slice for all 4 p; user: a few slices, overnight): 1 central slice per scan
+  (`--central 1`) for validation (36 slices) and test (36 slices: 3 per exam). The BM4D primary tests compare every
+  method on exactly these test slices. **Re-picking (user):** if the BM4D comparison is uninformative (e.g. CI
+  covering both a clear win and a clear loss), more central slices may be added (`--central 3`, then 5) on later
+  nights; BM4D is not learned, so re-picking cannot leak training; every method is rescored on the same slices and
+  every slice set used is reported.
+- Overnight window for BM4D: 20:00–07:00 (`--window`), never alongside a GPU job.
+
+## Primary tests (Holm over 6)
+Ours / baseline (+ dial) on the 12 test exams at a = 1 and a = 11, for BM4D (on the BM4D slices), DDM2 and
+Rep2Rep-Shuffle + CDLNet (on all slices). Predictions (from BASE3): ours > 1 against all three at a = 1; against BM4D
+at a = 11 small or a tie (ASL 1.03, tie); against Rep2Rep-Shuffle + CDLNet and DDM2 at a = 11 > 1.
+
+## Secondary (descriptive)
+- Absolute n_eff for every method and a; as published and + dial.
+- Learning curve (ours, seed 101): training on 5, 10, 20, 38 exams (nested seeded subsets, `prostate_ids(n_exams=)`),
+  selection and test as above.
+- Per-direction and per-exam spread; gain vs SNR per average.
+
+## Order
+1. GPU (one job at a time): ours s101, s102; CDL_SHUF s101, s102; DDM2 s101, s102; scoring on validation (all
+   checkpoints), then test (selected only); learning curve.
+2. CPU, nights only, GPU idle: BM4D validation then test (central 1).
+3. Report script written and dry-run before test results are read.
+
+## Smoke tests (2026-11-18, `runs/pro1_smoke/`)
+Data (b = 1000, 96×96, finite), split disjoint 38/12/12, scorer exact (identity decoder n_eff = 1 and 11 over all
+splits), ours 100 it (0.9 s/it), CDL_SHUF 50 it (0.36 s/it), DDM2 stage I + III 50 it each + scoring 2 validation
+slices, one model slice scored in 0.5 s, BM4D one slice one p 14.1 min. ASL unchanged: `base3.py check`,
+`slab_ours.py verify`, `cdlnet.py verify` exact; ASL split subset identical.
+
+## Safety
+Outputs only under `runs/pro1/`; scripts refuse to overwrite; library changes additive with defaults verified
+bit-identical; code a running job reads is not changed.

@@ -23,12 +23,12 @@ N_REP = 10
 BANDS = ((0.0, 0.0625), (0.0625, 0.125), (0.125, 0.25), (0.25, 0.75))
 
 
-def splits(a, N=N_REP):
-    """The fixed subset of K_SPLITS splits (A-half index tuples) used by every method."""
+def splits(a, N=N_REP, k=K_SPLITS):
+    """The fixed subset of k splits (A-half index tuples) used by every method (PRO1: N = 12, k = 12)."""
     combos = list(itertools.combinations(range(N), a))
-    if len(combos) <= K_SPLITS:
+    if len(combos) <= k:
         return combos
-    idx = np.random.default_rng(SPLIT_SEED + a).choice(len(combos), K_SPLITS, replace=False)
+    idx = np.random.default_rng(SPLIT_SEED + a).choice(len(combos), k, replace=False)
     return [combos[i] for i in sorted(idx)]
 
 

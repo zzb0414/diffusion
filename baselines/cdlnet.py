@@ -37,7 +37,7 @@ DIFF = r"C:\Users\zhibo.zhu\OneDrive - UIH Group\Documents\Jupyter\diffusion"
 sys.path.insert(0, DIFF); os.chdir(DIFF)
 sys.path.insert(0, os.path.join(DIFF, "experiments")); sys.path.insert(0, os.path.join(DIFF, "baselines"))
 from n2n import N2N_DSM                                      # noqa: E402
-from _data import load_datasets, cv_folds                    # noqa: E402
+from _data import load_datasets, cv_folds, parse_id          # noqa: E402
 from _ratio_core import RATIOS                               # noqa: E402
 from rep2rep import neighbours, score_slice, draw            # noqa: E402
 from slab_ours import loss_subm                              # noqa: E402
@@ -158,7 +158,7 @@ def loss_shuf(model, xd, nb, sd, idx, rng, N):
         inp.append(xd[nb[i]][:, A].mean(1).reshape(-1, *xd.shape[-2:]))
         tgt.append(xd[i, B].mean(0))
         sg.append(sd[i] / np.sqrt(len(A)))
-    inp, tgt, sg = torch.stack(inp), torch.stack(tgt), torch.stack(sg)
+    inp, tgt, sg = torch.stack(inp).to(sd.device), torch.stack(tgt).to(sd.device), torch.stack(sg)   # PRO1: data may be on CPU
     return ((model._x0(inp, sg) - tgt) ** 2).mean()
 
 
@@ -174,6 +174,8 @@ def train(args):
         open(os.path.join(RUN, "train.log"), "a", encoding="utf-8").write(line + "\n")
 
     CFG["ITERS"] = args.iters
+    if args.datasets:                             # PRO1: training scans (ints = ASL ids, "P..." = prostate)
+        CFG["TRAIN_DATASETS"] = args.datasets
     if args.lr is not None:
         CFG["LR"] = args.lr
     torch.manual_seed(args.seed); rng = np.random.default_rng(args.seed)
@@ -185,7 +187,8 @@ def train(args):
     sigma_min = float(sig.min()) / CFG["LADDER_DIV"][args.train]
     model = build(sigma_min, args.slab, device)
     opt = torch.optim.Adam(model.net.parameters(), lr=CFG["LR"])
-    xd, sd = x.to(device), sig.to(device)
+    xd, sd = (x if args.data_on_cpu else x.to(device)), sig.to(device)   # PRO1 --data-on-cpu: 8 GB GPU
+    nbx = nb.cpu() if args.data_on_cpu else nb
     npar = sum(p.numel() for p in model.net.parameters())
     ckpt_cfg = dict(net_type="CDLNet", noise_label="total", objective="cdl_" + args.train, train=args.train,
                     slab=args.slab, N=N, L=CFG["L"], sigma_min=sigma_min, sigma_max=CFG["SIGMA_MAX"], loss="mse",
@@ -204,9 +207,9 @@ def train(args):
         opt.zero_grad()
         if args.train == "subm":
             poss = torch.randint(0, S, (CFG["BATCH"],), device=device)
-            loss = loss_subm(model, xd[nb[poss]], sd[poss], CFG["P_RAW"])
+            loss = loss_subm(model, xd[nbx[poss.to(nbx.device)]].to(device), sd[poss], CFG["P_RAW"])
         else:
-            loss = loss_shuf(model, xd, nb, sd, rng.integers(S, size=CFG["BATCH"]), rng, N)
+            loss = loss_shuf(model, xd, nbx, sd, rng.integers(S, size=CFG["BATCH"]), rng, N)
         if not torch.isfinite(loss):
             raise FloatingPointError(f"non-finite training loss at iteration {it}")
         loss.backward()
@@ -311,6 +314,8 @@ def main():
     t.add_argument("--slices", type=int, default=0, help="smoke tests only: first n training slices")
     t.add_argument("--cpu", action="store_true")
     t.add_argument("--lr", type=float, default=None, help="stability checks only")
+    t.add_argument("--datasets", type=parse_id, nargs="+", default=None, help="PRO1: training scans (default: 1 5)")
+    t.add_argument("--data-on-cpu", action="store_true", help="PRO1: keep the training data in CPU memory")
     e = sp.add_parser("eval")
     e.add_argument("--run", required=True)
     e.add_argument("--iter", type=int, required=True)

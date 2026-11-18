@@ -50,7 +50,7 @@ def score(decode, nbs, sg, combos_by_a):
     masks = {"signal": smooth > np.median(smooth), "all": np.ones((H, W), bool)}
     s2 = {r: float(vpix[v].mean()) for r, v in masks.items()}
     res = {}
-    for a in A_SIZES:
+    for a in combos_by_a:                       # ASL: A_SIZES (same order); PRO1: PRO1_A
         combos = combos_by_a[a]
         WA = np.zeros((len(combos), N)); WB = np.zeros((len(combos), N))
         for i, c in enumerate(combos):
@@ -74,8 +74,15 @@ def score(decode, nbs, sg, combos_by_a):
     return res
 
 
-def subset():
-    return {a: _common.splits(a) for a in A_SIZES}
+PRO1_A = (1, 2, 3, 6, 9, 11)                   # fastMRI prostate, N = 12 (Archive/PRO1)
+
+
+def subset(N=_common.N_REP):
+    """fixed split subset per a: ASL (N = 10) as BASE3; N = 12 (PRO1): a in PRO1_A, 12 splits each."""
+    if N == _common.N_REP:
+        return {a: _common.splits(a) for a in A_SIZES}
+    assert N == 12, N
+    return {a: _common.splits(a, N, 12) for a in PRO1_A}
 
 
 def classical_decoder(method, p):

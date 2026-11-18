@@ -27,15 +27,40 @@ PATHS = {1: "coil1/ds1_20260924", 2: "coil2_vss/ds2_20261005", 3: "coil2/ds3_202
          11: "coil1/1116D_20261116", 12: "coil2/1116D_20261116"}    # subject D: training
 
 
+# fastMRI prostate DWI (PRO1): string ids "P<exam><direction>", e.g. "P014x" = exam 014, b1000x, (100,100,30,12)
+# complex64 from prostate/make_dataset.py. Split (train / val / test exams): dataset/split.json.
+PROSTATE_DIR = r"E:\data\python\diffusion\prostate\dataset"
+
+
 def scan_file(k, part="asl"):
     """path of a scan's array (part: asl, M0, ctrl, label) relative to the working directory."""
+    if isinstance(k, str) and k.startswith("P"):
+        assert part == "asl", part
+        return os.path.join(PROSTATE_DIR, f"AXDIFF_{k[1:4]}", f"b1000{k[4]}.npy")
     return os.path.join(DATA_DIR, PATHS[k], part + ".npy")
+
+
+def prostate_ids(group, dirs="xyz", n_exams=None):
+    """scan ids of a PRO1 split group (train / val / test); n_exams: the first n exams of the group's fixed
+    seeded order (learning curve; nested)."""
+    sp = json.load(open(os.path.join(PROSTATE_DIR, "split.json"), encoding="utf-8"))
+    exams = sp[group]
+    if n_exams is not None:
+        exams = [exams[i] for i in np.random.default_rng(sp["seed"]).permutation(len(exams))][:n_exams]
+    return [f"P{e}{d}" for e in exams for d in dirs]
+
+
+def parse_id(s):
+    """command-line dataset id: ASL code ids are ints, prostate ids strings ("P014x")."""
+    return int(s) if str(s).isdigit() else str(s)
 
 
 def load_datasets(ids=(1,)):
     xs, meta = [], []
     for k in ids:
         img = np.load(scan_file(k))                                         # (Nx,Ny,Ns,Navg)
+        if isinstance(k, str) and k.startswith("P"):
+            img = img[2:98, 2:98]                  # PRO1: 100 -> 96 (U-Net needs multiples of 8), all methods alike
         t = torch.from_numpy(img).permute(2, 3, 0, 1).contiguous()          # (Ns,Navg,Nx,Ny)
         t = t / t.abs().amax(dim=(1, 2, 3), keepdim=True)
         xs.append(torch.stack([t.real, t.imag], dim=2).contiguous())        # (Ns,Navg,2,Nx,Ny)

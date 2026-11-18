@@ -27,7 +27,7 @@ import torch                                                 # noqa: E402
 from scipy.ndimage import gaussian_filter                    # noqa: E402
 from unet import UNet                                        # noqa: E402
 from n2n import N2N_DSM                                      # noqa: E402
-from _data import load_datasets, cv_folds                    # noqa: E402
+from _data import load_datasets, cv_folds, parse_id          # noqa: E402
 from _ratio_core import RATIOS, A_SIZES, cmag                # noqa: E402
 import ddm2                                                  # noqa: E402  (stage III settings)
 import base3 as B3                                           # noqa: E402
@@ -54,7 +54,7 @@ def stage1(args):
     sigma_min = float(sig.min())
     m = N2N_DSM(L=CFG["L"], sigma_min=sigma_min, sigma_max=CFG["SIGMA_MAX"], backbone=net, blind=True)
     opt = torch.optim.Adam(net.parameters(), lr=CFG["LR"])
-    xd, sd = x.to(dev), sig.to(dev)
+    xd, sd = (x if args.data_on_cpu else x.to(dev)), sig.to(dev)       # PRO1 --data-on-cpu: 8 GB GPU
     cfg = dict(net_type="N2N_DSM", noise_label="total", objective="multireal", blind=True, p_raw=1.0, loss="mse", N=N,
                L=CFG["L"], sigma_min=sigma_min, sigma_max=CFG["SIGMA_MAX"], base_out=CFG["NET_BASE"], emb_dim=CFG["NET_EMB"],
                seed=args.seed, datasets=CFG["TRAIN_DATASETS"], fold=-1, held_out=[])
@@ -65,7 +65,7 @@ def stage1(args):
     recent, t0 = [], time.time()
     for it in range(1, CFG["ITERS"] + 1):
         poss = torch.randint(0, S, (CFG["BATCH"],), device=dev)
-        packed = xd[poss].reshape(len(poss), -1, *x.shape[-2:])
+        packed = xd[poss.to(xd.device)].reshape(len(poss), -1, *x.shape[-2:]).to(dev)
         loss = m.loss_multireal(packed, loss="mse", sigma_y=sd[poss], p_raw=1.0)
         opt.zero_grad(); loss.backward()
         torch.nn.utils.clip_grad_norm_(net.parameters(), CFG["GRAD_CLIP"]); opt.step()
@@ -98,7 +98,8 @@ def stage3(args):
     torch.manual_seed(args.seed)
     x, meta, sig = load_datasets(CFG["TRAIN_DATASETS"])
     m1 = load_stage1(args.outdir, dev)
-    pseudo = torch.stack([ddm2.stage12(m1, x[i], dev)[0] for i in range(len(meta))])    # (S, N, 2, H, W)
+    pseudo = torch.stack([ddm2.stage12(m1, x[i], dev)[0].cpu() if args.data_on_cpu else ddm2.stage12(m1, x[i], dev)[0]
+                          for i in range(len(meta))])    # (S, N, 2, H, W); PRO1 --data-on-cpu keeps it in CPU memory
     del m1
     D = ddm2.CFG
     net = UNet(in_ch=2, out_ch=2, base_out=D["NET_BASE"], emb_dim=D["NET_EMB"]).to(dev)
@@ -116,7 +117,7 @@ def stage3(args):
     recent, t0 = [], time.time()
     for it in range(1, CFG["ITERS"] + 1):
         pick = torch.randint(0, len(meta), (D["BATCH"],), device=dev)
-        xc = pseudo[pick].reshape(-1, 2, *x.shape[-2:])
+        xc = pseudo[pick.to(pseudo.device)].reshape(-1, 2, *x.shape[-2:]).to(dev)
         s = torch.exp(lo + torch.rand(xc.shape[0], device=dev) * (hi - lo))
         xn = xc + s.view(-1, 1, 1, 1) * torch.randn_like(xc)
         w = (sigma_ref / s) ** 2
@@ -144,7 +145,7 @@ def score_post(x0_rep, ens, combos_by_a):
     masks = {"signal": smooth > np.median(smooth), "all": np.ones((H, W), bool)}
     s2 = {r: float(vpix[v].mean()) for r, v in masks.items()}
     res = {}
-    for a in A_SIZES:
+    for a in combos_by_a:                       # ASL: A_SIZES (same order); PRO1: base3.PRO1_A
         combos = combos_by_a[a]
         WA = np.zeros((len(combos), N)); WB = np.zeros((len(combos), N))
         for i, c in enumerate(combos):
@@ -201,6 +202,8 @@ def main():
         t.add_argument("--seed", type=int, default=101)
         t.add_argument("--outdir", required=True)
         t.add_argument("--smoke", type=int, default=0, help="smoke tests only: iterations (stage I then used at that iteration)")
+        t.add_argument("--datasets", type=parse_id, nargs="+", default=None, help="PRO1: training scans (default: 1 5)")
+        t.add_argument("--data-on-cpu", action="store_true", help="PRO1: keep the training data in CPU memory")
     e = sp.add_parser("eval")
     e.add_argument("--run", required=True)
     e.add_argument("--iter", type=int, required=True)
@@ -208,6 +211,8 @@ def main():
     e.add_argument("--out", required=True)
     e.add_argument("--smoke", type=int, default=0, help="smoke tests only: stage-I iteration and number of slices")
     args = ap.parse_args()
+    if getattr(args, "datasets", None) and args.cmd != "eval":
+        CFG["TRAIN_DATASETS"] = args.datasets
     if args.smoke:
         CFG["ITERS"] = CFG["CKPT_EVERY"] = CFG["STAGE1_ITER"] = args.smoke
     {"stage1": stage1, "stage3": stage3, "eval": evaluate}[args.cmd](args)

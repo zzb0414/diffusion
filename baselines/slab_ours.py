@@ -32,7 +32,7 @@ sys.path.insert(0, DIFF); os.chdir(DIFF)
 sys.path.insert(0, os.path.join(DIFF, "experiments")); sys.path.insert(0, os.path.join(DIFF, "baselines"))
 from unet import UNet                                        # noqa: E402
 from n2n import N2N_DSM                                      # noqa: E402
-from _data import load_datasets, cv_folds                    # noqa: E402
+from _data import load_datasets, cv_folds, parse_id          # noqa: E402
 from _ratio_core import RATIOS                               # noqa: E402
 from rep2rep import neighbours, score_slice                  # noqa: E402
 
@@ -106,6 +106,8 @@ def train(args):
         open(os.path.join(RUN, "train.log"), "a", encoding="utf-8").write(line + "\n")
 
     CFG["ITERS"] = args.iters
+    if args.datasets:                             # PRO1: training scans (ints = ASL ids, "P..." = prostate)
+        CFG["TRAIN_DATASETS"] = args.datasets
     if args.p_raw is not None:                    # LEVER: probability of no added noise (default 0.5)
         CFG["P_RAW"] = args.p_raw
     torch.manual_seed(args.seed)
@@ -113,10 +115,13 @@ def train(args):
     x, meta, sig = load_datasets(CFG["TRAIN_DATASETS"])
     S, N = x.shape[:2]
     nb = neighbours(meta, args.slab).to(device)
+    nb_cpu = nb.cpu()
     sigma_min = float(sig.min()) / CFG["LADDER_DIV"][args.mode]
     model = build(sigma_min, args.slab, device)
     opt = torch.optim.Adam(model.net.parameters(), lr=CFG["LR"])
-    xd, sd = x.to(device), sig.to(device)
+    # PRO1: the prostate training set (3.3 GB) does not fit next to the model on an 8 GB GPU -> keep it in CPU memory
+    # and move each batch (--data-on-cpu). Default unchanged: whole data on the device.
+    xd, sd = (x if args.data_on_cpu else x.to(device)), sig.to(device)
     ckpt_cfg = dict(net_type="N2N_DSM", noise_label="total", objective="slab_" + args.mode, mode=args.mode,
                     slab=args.slab, in_ch=2 * (2 * args.slab + 1), N=N, L=CFG["L"], sigma_min=sigma_min,
                     sigma_max=CFG["SIGMA_MAX"], base_out=CFG["NET_BASE"], emb_dim=CFG["NET_EMB"], loss="mse",
@@ -134,7 +139,7 @@ def train(args):
     for it in range(1, CFG["ITERS"] + 1):
         poss = torch.randint(0, S, (CFG["BATCH"],), device=device)
         opt.zero_grad()
-        xs = xd[nb[poss]]
+        xs = xd[nb_cpu[poss.cpu()]].to(device) if args.data_on_cpu else xd[nb[poss]]
         if args.aug:                              # LEVER AUG: one random dihedral transform per slab (in-plane)
             xs = torch.stack([dihedral(v, int(rng_aug.integers(4)), bool(rng_aug.integers(2))) for v in xs])
         loss = LOSS[args.mode](model, xs, sd[poss], CFG["P_RAW"], args.m_weight)
@@ -240,6 +245,8 @@ def main():
     t.add_argument("--p-raw", type=float, default=None, help="LEVER: probability of no added noise (default 0.5)")
     t.add_argument("--m-weight", default=None, choices=["precision"], help="LEVER PW (subm only)")
     t.add_argument("--aug", action="store_true", help="LEVER AUG: random in-plane dihedral transform")
+    t.add_argument("--data-on-cpu", action="store_true", help="PRO1: keep the training data in CPU memory")
+    t.add_argument("--datasets", type=parse_id, nargs="+", default=None, help="PRO1: training scans (default: 1 5)")
     e = sp.add_parser("eval")
     e.add_argument("--run", required=True)
     e.add_argument("--iter", type=int, required=True)
