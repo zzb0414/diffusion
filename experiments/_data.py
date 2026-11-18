@@ -22,7 +22,9 @@ CV_SRC = "runs/cv_r3"
 # id 4 (the old 20261103 candidate) is excluded. 8 = 1110 (subject B, coil2; test only, 2026-11-10).
 PATHS = {1: "coil1/ds1_20260924", 2: "coil2_vss/ds2_20261005", 3: "coil2/ds3_20261005", 5: "coil1/1104a_20261104",
          6: "coil1/1104c_20261104", 7: "aside/1104b_20261104",
-         8: "coil2/1110_20261110"}
+         8: "coil2/1110_20261110",
+         9: "coil1/1116C_20261116", 10: "coil2/1116C_20261116",     # subject C: held-out test
+         11: "coil1/1116D_20261116", 12: "coil2/1116D_20261116"}    # subject D: training
 
 
 def scan_file(k, part="asl"):
