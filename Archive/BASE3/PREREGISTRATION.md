@@ -80,3 +80,16 @@ Predictions:
 - Outputs go to `runs/base3/` only, and every script refuses to overwrite.
 - No existing file is changed.
 - The user's `runs/base/` is untouched.
+
+## Amendment 1 (2026-11-19): DDM2 bug fix and rerun
+
+- **Bug.** `baselines/ddm2.py: stage12` called the blind stage-I model at sigma = 1.0. In `ddm2_cur.py`, stage I is trained with the score parametrisation (x0 = y + sigma^2 * net(y)) at each slice's sigma_y, so the output scale was wrong by a factor of about 100.
+  - The stage-II sigma_m then landed far above the stage-III ladder (about 8 on ASL instead of about 0.14).
+  - Stage III was trained on amplified noise and learned the identity: its loss stayed flat at sigma_ref^2.
+  - The older BASE-DDM2 used param "direct" and is not affected.
+- **Fix** (commit be37213): stage I is called at the slice's sigma_hat. With that, sigma_m is 0.13-0.16 on ds6 against sigma_hat 0.13-0.14.
+- **Rerun.**
+  - Stage I checkpoints are reused, since stage I training never calls stage12.
+  - Stage III is retrained for seeds 101 and 102, and the evaluations are redone at iterations 1000, 2000 and 3000 on datasets 6 and 8.
+  - Everything else is unchanged: settings, splits, seeds, the DDM2 rows of the primary tests (Holm over 6) and the report.
+- **The invalid DDM2 results are removed** (user, 2026-11-19), and the report is regenerated.

@@ -107,3 +107,13 @@ The finding is which r each method selects across averaging depth a. This is a s
   11, Wilcoxon over the 12 test exams.
 - **Order:** after the PRO1 primary GPU work (GPU window 09:00–18:00); PER scoring code smoke-tested first (r = 1
   must give n_eff = a over all splits).
+
+## Amendment 3 (2026-11-19, before any DDM2 result entered selection or test): DDM2 bug fix
+
+The bug and the fix are as in BASE3 Amendment 1 (commit be37213): stage I is called at the slice's sigma_hat instead of 1.0. On P014x slice 15, std(y - Phi_I) was 11.5 before the fix, against 0.056 after it (sigma_hat 0.070).
+- Stage I checkpoints are reused.
+- DDM2_s101 stage III is retrained and DDM2_s102 stage III is trained with the fix.
+- All DDM2 validation scoring runs after the fix.
+- The invalid DDM2 review outputs and figures are removed (user, 2026-11-19).
+- The ASL rerun goes first, at the user's request.
+- Nothing else changes.
