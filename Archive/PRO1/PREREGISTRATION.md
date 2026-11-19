@@ -86,3 +86,24 @@ bit-identical; code a running job reads is not changed.
 - **Compute schedule (user):** CPU jobs 18:00–09:00, GPU jobs 09:00–18:00. A job starts only if it fits its window,
   and never overlaps the other kind (`gpu.busy` / `cpu.busy` markers; `runs/pro1/queue_gpu.sh`, `queue_cpu.sh`).
 - Descriptive visual review (user): `prostate/review_figs.py`, validation exams only, provisional settings.
+
+## Amendment 2 (2026-11-19, before any test result was read): what the dial r does (showcase)
+User framing: the dial x̂ = x̂₀ + r (A-mean − x̂₀) is a generic tool any method can use, and r = 0 means no re-blend.
+The finding is which r each method selects across averaging depth a. This is a showcase, not an ablation.
+- **Added method: PER** (per-repetition denoising, then averaging): `slab_ours.py train --mode per --slab 2 --aug`,
+  seeds 101 and 102, same budget, checkpoints and training exams as ours. Scored by a separate driver
+  (`prostate/pro1_per.py`, so `pro1.py` is untouched while queues run): denoise each A-half average at σ̂, average,
+  dial, with `ddm2_cur.score_post` arithmetic (same splits, masks and references as base3.score). Selection as
+  for the other learned methods (checkpoint and r on validation).
+- **Read-outs (descriptive, test exams):**
+  - n_eff(r) curves at a ∈ {1, 3, 11} for ours, PER, BM4D, CDLNet and DDM2;
+  - selected r*(a) per method (validation), with the test n_eff at r = 0 and at r*(a).
+- **Predictions:**
+  - ours: r*(a) ≈ 0 at every a (curve flat or falling in r);
+  - PER: r*(a) rising with a, n_eff at r = 0 falling well below r*(a) at high a;
+  - BM4D and CDLNet: rising r*(a) (validation, provisional: 0 → 0.25 and 0 → 0.17);
+  - DDM2: no prediction beyond ASL (best r = 1 there).
+- **Secondary test (exam unit, as the primary tests; not in the Holm family):** ours / PER at selected r, a = 1 and
+  11, Wilcoxon over the 12 test exams.
+- **Order:** after the PRO1 primary GPU work (GPU window 09:00–18:00); PER scoring code smoke-tested first (r = 1
+  must give n_eff = a over all splits).
