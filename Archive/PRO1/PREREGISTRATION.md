@@ -76,3 +76,13 @@ slices, one model slice scored in 0.5 s, BM4D one slice one p 14.1 min. ASL unch
 ## Safety
 Outputs only under `runs/pro1/`; scripts refuse to overwrite; library changes additive with defaults verified
 bit-identical; code a running job reads is not changed.
+
+## Amendment 1 (2026-11-19, before any test result was read)
+- **BM4D grid extended to p ∈ {0.5, 0.75, 1, 1.5, 2, 3}** (user approved). On validation (central 1), p = 1.5 (the grid
+  maximum) was best at every a, and at a = 1 n_eff was still rising steeply (p 1: 3.9, p 1.5: 5.0), so the original
+  grid could underrate BM4D. p 2 and 3 are run on the same validation and test slices (`--p 2 3`, outputs
+  `BM4D_c1_val_p23`, `BM4D_c1_test_p23`); selection on validation uses all six. A fairness fix in BM4D's favour;
+  test BM4D slices were run but not read.
+- **Compute schedule (user):** CPU jobs 18:00–09:00, GPU jobs 09:00–18:00. A job starts only if it fits its window,
+  and never overlaps the other kind (`gpu.busy` / `cpu.busy` markers; `runs/pro1/queue_gpu.sh`, `queue_cpu.sh`).
+- Descriptive visual review (user): `prostate/review_figs.py`, validation exams only, provisional settings.

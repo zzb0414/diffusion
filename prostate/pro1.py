@@ -156,15 +156,25 @@ def _task(task):
     return i, out, time.time() - t0
 
 
-def in_window(win):
+def in_window(win, need_min=0):
+    """now inside HH:MM-HH:MM, with at least need_min minutes left before the window closes."""
     if not win:
         return True
     a, b = [int(h) * 60 + int(m) for h, m in (t.split(":") for t in win.split("-"))]
     now = time.localtime(); t = now.tm_hour * 60 + now.tm_min
-    return (a <= t < b) if a < b else (t >= a or t < b)
+    if not ((a <= t < b) if a < b else (t >= a or t < b)):
+        return False
+    return (b - t) % 1440 >= need_min
+
+
+def _can_submit(args, est):
+    """window (with room for one more slice) and no GPU job running (--wait-file, the GPU queue's busy marker)."""
+    return in_window(args.window, est if args.fit else 0) and not (args.wait_file and os.path.exists(args.wait_file))
 
 
 def classical(args):
+    if args.p:                                                  # PRO1 amendment: extra strengths (own --out)
+        base3.GRID[args.method] = tuple(args.p)
     for p in base3.GRID[args.method]:
         assert not os.path.exists(os.path.join(args.out, f"eval_p{p}", "neff.csv")), "refusing to overwrite"
     _, meta, _ = load(args.group, n_exams=args.n_exams)
@@ -172,20 +182,31 @@ def classical(args):
     os.makedirs(os.path.join(args.out, "parts"), exist_ok=True)
     todo = [i for i in idx if not os.path.exists(part_path(args.out, i))]
     log = lambda m: print(f"[{time.strftime('%m-%d %H:%M:%S')}] {m}", flush=True)
-    log(f"{args.method} {args.group}: {len(idx) - len(todo)}/{len(idx)} slices done; window {args.window or 'none'}")
+    log(f"{args.method} {args.group} p {base3.GRID[args.method]}: {len(idx) - len(todo)}/{len(idx)} slices done; "
+        f"window {args.window or 'none'}{' (fit)' if args.fit else ''}; wait-file {args.wait_file}")
+    est = args.est_min                                          # minutes per slice, updated to the slowest seen
+    busy = lambda on: (open(args.busy_file, "w").close() if on else
+                       os.path.exists(args.busy_file) and os.remove(args.busy_file)) if args.busy_file else None
     with ProcessPoolExecutor(args.workers, initializer=_init, initargs=(args.group, args.n_exams)) as ex:
         running = set()
-        while todo or running:
-            while todo and len(running) < args.workers and in_window(args.window):
-                running.add(ex.submit(_task, (args.method, todo.pop(0))))
-            if not running:                                     # outside the window: idle until it opens
-                time.sleep(60); continue
-            done, running = wait(running, timeout=60, return_when=FIRST_COMPLETED)
-            for fu in done:
-                i, out, sec = fu.result()
-                save_part(args.out, i, out)
-                n_done = sum(os.path.exists(part_path(args.out, j)) for j in idx)
-                log(f"slice {meta[i]} done in {sec / 60:.1f} min ({n_done}/{len(idx)})")
+        try:
+            while todo or running:
+                while todo and len(running) < args.workers and _can_submit(args, est):
+                    busy(True)
+                    running.add(ex.submit(_task, (args.method, todo.pop(0))))
+                if not running:                                 # outside the window / GPU busy: idle
+                    busy(False); time.sleep(60); continue
+                done, running = wait(running, timeout=60, return_when=FIRST_COMPLETED)
+                for fu in done:
+                    i, out, sec = fu.result()
+                    save_part(args.out, i, out)
+                    est = max(est, sec / 60)
+                    n_done = sum(os.path.exists(part_path(args.out, j)) for j in idx)
+                    log(f"slice {meta[i]} done in {sec / 60:.1f} min ({n_done}/{len(idx)})")
+                if not running:
+                    busy(False)
+        finally:
+            busy(False)
     acc = {str(p): [] for p in base3.GRID[args.method]}
     for i in idx:
         out = json.load(open(part_path(args.out, i)))
@@ -243,6 +264,11 @@ def main():
     c.add_argument("--central", type=int, required=True, help="n middle slices per scan"); c.add_argument("--workers", type=int, default=8)
     c.add_argument("--window", default=None, help="HH:MM-HH:MM, e.g. 20:00-07:00"); c.add_argument("--limit", type=int, default=0)
     c.add_argument("--n-exams", type=int, default=None); c.add_argument("--out", required=True)
+    c.add_argument("--p", type=float, nargs="+", default=None, help="strengths instead of base3.GRID (use a new --out)")
+    c.add_argument("--wait-file", default=None, help="submit nothing while this file exists (GPU job running)")
+    c.add_argument("--busy-file", default=None, help="exists while slices are running (the GPU queue waits on it)")
+    c.add_argument("--fit", action="store_true", help="submit only if a slice (--est-min) fits before the window closes")
+    c.add_argument("--est-min", type=float, default=0.0, help="initial minutes per slice for --fit")
     d = sp.add_parser("ddm2")
     d.add_argument("--run", required=True); d.add_argument("--iter", type=int, required=True)
     d.add_argument("--group", required=True, choices=["val", "test"]); d.add_argument("--central", type=int, default=0)
