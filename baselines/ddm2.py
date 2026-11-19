@@ -29,9 +29,14 @@ def stage1(seed, fold, device):
 
 
 @torch.no_grad()
-def stage12(m1, y, device):
-    """y: (N, 2, H, W) repetitions -> (Phi_I(y), sigma_m per repetition)."""
-    phi = m1.denoise_to(y, 1.0, target_ratio=0.0, device=device)            # blind model: sigma argument unused
+def stage12(m1, y, device, sigma):
+    """y: (N, 2, H, W) repetitions at acquisition noise sigma (the slice's sigma_hat) -> (Phi_I(y), sigma_m per repetition).
+
+    The blind stage-I model gets no level input, but its score parametrisation x0 = y + sigma^2 * net(y) still uses
+    sigma as the output scale, and it was trained at the slice's sigma_y, so it must be called at the same sigma_hat.
+    (Fixed 2026-11-19: it was called at 1.0, which amplified the stage-I correction ~100-200x; every DDM2 result
+    before the fix is invalid.)"""
+    phi = m1.denoise_to(y, float(sigma), target_ratio=0.0, device=device)
     sig_m = (y.to(device) - phi).flatten(1).std(1)
     return phi, sig_m
 
@@ -56,7 +61,7 @@ def main():
     train_idx = sorted(s for s, k in folds.items() if k != args.fold)
     tr = [i for i, (d, s) in enumerate(meta) if s in train_idx]
     m1 = stage1(args.seed, args.fold, dev)
-    pseudo = torch.stack([stage12(m1, x[i], dev)[0] for i in tr])            # (S, N, 2, H, W) pseudo-clean (stage I)
+    pseudo = torch.stack([stage12(m1, x[i], dev, float(sig[i]))[0] for i in tr])            # (S, N, 2, H, W) pseudo-clean (stage I)
     del m1
     N = x.shape[1]
     net = UNet(in_ch=2, out_ch=2, base_out=CFG["NET_BASE"], emb_dim=CFG["NET_EMB"]).to(dev)

@@ -82,7 +82,7 @@ def _networks(method, datasets, device):
                 with torch.no_grad():
                     yt = torch.from_numpy(ens).float()
                     if method.startswith("ddm2"):          # stage I -> II (sigma_m) -> III, per repetition
-                        phi, sig_m = ddm2.stage12(m1, yt, device)
+                        phi, sig_m = ddm2.stage12(m1, yt, device, sg)
                         g = torch.Generator(device=device).manual_seed(20261102 + 1000 * d + s)
                         outs = []
                         for j in range(yt.shape[0]):

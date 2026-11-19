@@ -98,7 +98,7 @@ def stage3(args):
     torch.manual_seed(args.seed)
     x, meta, sig = load_datasets(CFG["TRAIN_DATASETS"])
     m1 = load_stage1(args.outdir, dev)
-    pseudo = torch.stack([ddm2.stage12(m1, x[i], dev)[0].cpu() if args.data_on_cpu else ddm2.stage12(m1, x[i], dev)[0]
+    pseudo = torch.stack([ddm2.stage12(m1, x[i], dev, float(sig[i]))[0].cpu() if args.data_on_cpu else ddm2.stage12(m1, x[i], dev, float(sig[i]))[0]
                           for i in range(len(meta))])    # (S, N, 2, H, W); PRO1 --data-on-cpu keeps it in CPU memory
     del m1
     D = ddm2.CFG
@@ -182,7 +182,7 @@ def evaluate(args):
     for i, (d, s) in enumerate(meta[:args.smoke or None]):
         yt = x[i].float()
         with torch.no_grad():
-            phi, sig_m = ddm2.stage12(m1, yt, dev)
+            phi, sig_m = ddm2.stage12(m1, yt, dev, float(sig[i]))
             g = torch.Generator(device=dev).manual_seed(20261116 + 1000 * d + s)
             x0 = torch.cat([model.walk_to(yt[j], float(sig_m[j]), 0.0, steps=ddm2.CFG["WALK_STEPS"], eta=1.0,
                                           sigma_floor=ddm2.CFG["SIG_LO"], generator=g, device=dev).cpu()

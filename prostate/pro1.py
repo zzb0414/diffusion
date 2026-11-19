@@ -122,7 +122,7 @@ def ddm2_eval(args):
             yt = torch.from_numpy(x[i]).float()
             seed = 20261116 + 1000 * (3 * int(d[1:4]) + "xyz".index(d[4])) + s   # deterministic per scan and slice
             with torch.no_grad():
-                phi, sig_m = ddm2.stage12(m1, yt, dev)
+                phi, sig_m = ddm2.stage12(m1, yt, dev, float(sig[i]))
                 g = torch.Generator(device=dev).manual_seed(seed)
                 x0 = torch.cat([mdl.walk_to(yt[j], float(sig_m[j]), 0.0, steps=ddm2.CFG["WALK_STEPS"], eta=1.0,
                                             sigma_floor=ddm2.CFG["SIG_LO"], generator=g, device=dev).cpu()

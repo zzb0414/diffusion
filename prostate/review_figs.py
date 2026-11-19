@@ -67,7 +67,7 @@ def select_dial(dirs):
     return best
 
 
-def ddm2_outputs(run, reps, dev, seed):
+def ddm2_outputs(run, reps, dev, seed, sigma):
     """DDM2 (ddm2_cur, as pro1.ddm2_eval): stage I -> II -> III per repetition, posterior sample; returns (n, 2, H, W)."""
     import ddm2, ddm2_cur
     from unet import UNet
@@ -80,7 +80,7 @@ def ddm2_outputs(run, reps, dev, seed):
     net.load_state_dict(blob["state_dict"]); net.eval()
     yt = torch.from_numpy(reps).float()
     with torch.no_grad():
-        phi, sig_m = ddm2.stage12(m1, yt, dev)
+        phi, sig_m = ddm2.stage12(m1, yt, dev, sigma)
         g = torch.Generator(device=dev).manual_seed(seed)
         x0 = torch.cat([mdl.walk_to(yt[j], float(sig_m[j]), 0.0, steps=ddm2.CFG["WALK_STEPS"], eta=1.0,
                                     sigma_floor=ddm2.CFG["SIG_LO"], generator=g, device=dev).cpu()
@@ -155,7 +155,7 @@ def main():
                     outs[name] = base3.model_decoder(obj[0], dev)(vnb, sg / np.sqrt(a))[0]
                 else:
                     seed = 20261116 + 1000 * (3 * int(ex) + "xyz".index(args.dir)) + meta[i][1]
-                    outs[name] = ddm2_outputs(args.ddm2, ens[A], dev, seed).mean(0)
+                    outs[name] = ddm2_outputs(args.ddm2, ens[A], dev, seed, sg).mean(0)
                 if args.dial:
                     outs[name] = outs[name] + sel[name][a][1] * (inp - outs[name])   # dial: e = x0 + r (A-mean - x0)
                 print(f"{sid} a={a} {name}: {time.time() - t0:.0f} s", flush=True)
