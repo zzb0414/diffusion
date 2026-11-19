@@ -29,14 +29,17 @@ from _ratio_core import cmag                                # noqa: E402
 NAMES = {6: "1104c (coil1)", 8: "1110 (coil2)"}
 
 
-def neff_single(est, ref, ens, a):
-    N = ens.shape[0]
-    mean = ens.mean(0)
-    vpix = ((((ens - mean) ** 2).sum(0)) / (N - 1)).mean(0)
-    v = gaussian_filter(cmag(mean), 3.0) > np.median(gaussian_filter(cmag(mean), 3.0))
-    s2 = float(vpix[v].mean())
-    mse = float(((est - ref) ** 2).mean(0)[v].mean() - s2 / (N - a))
-    return s2 / mse if mse > 0 else float("inf")
+SRC = {"BM4D": None, "CDLNet (R2R-shuf)": "runs/base3/CDL_SHUF_s101/eval_it3000/neff.csv",
+       "Ours": "runs/base3/AUG_s101/eval_it3000/neff.csv", "DDM2": "runs/base3/DDM2_s101/eval_it3000/neff.csv"}
+
+
+def pooled(name, ds, a, p, r):
+    """Scan-level n_eff: geometric mean over the scan's slices of the BASE3 evaluation (all splits of the subset),
+    signal region, at the r (and BM4D p) shown. Stable at every a, unlike a single split on one slice."""
+    f = SRC[name] or f"runs/base3/BM4D/eval_p{p}/neff.csv"
+    d = pd.read_csv(f)
+    g = d[(d["region"] == "signal") & (d["dataset"] == ds) & (d["a"] == a)][f"neff_r{r:.4f}"]
+    return float(np.exp(np.log(g.clip(lower=1e-6)).mean()))
 
 
 def select(csvs):
@@ -69,6 +72,8 @@ def main():
              "Ours": ("model", base3.load_model("slab", "runs/lever/AUG_s101/foldall/ckpt/mse_003000.pkl", dev)),
              "DDM2": ("ddm2", "runs/ddm2cur/s101")}
     sel = {}
+    if not args.dial:
+        sel = {n: {a: ((1.0 if n == "BM4D" else None), 0.0, None) for a in args.a} for n in meths}
     if args.dial:
         sel = {"BM4D": select({float(f.split("eval_p")[1].split(os.sep)[0].split("/")[0]): f
                                for f in glob.glob("runs/base3/BM4D/eval_p*/neff.csv")}),
@@ -78,8 +83,10 @@ def main():
     txt = [f"ASL review {time.strftime('%Y-%m-%d %H:%M')} (DDM2 fixed): BASE3 test scans {args.datasets}, central slice; "
            f"seed 101, it 3000; input = repetitions 0..a-1, reference = the others. "
            + ("r (BM4D p) per a = best geometric-mean n_eff over both scans (descriptive)." if args.dial
-              else "r = 0, BM4D p 1 (as published).") + " Panel n_eff: single split, signal region (noisy)."]
-    for n, s_ in sel.items():
+              else "r = 0, BM4D p 1 (as published).") + " Panel n_eff: the scan's pooled n_eff (geometric mean over its "
+           "slices of the BASE3 evaluation, all splits, signal region), at the r / p shown; a single split on one slice "
+           "is too noisy to show (it can even be undefined at a = 9, where the reference is one repetition)."]
+    for n, s_ in (sel.items() if args.dial else []):
         txt.append(f"dial {n}: " + "; ".join(f"a={a} " + (f"p {p:g} " if p is not None else "") + f"r {r:.3f} "
                                              f"(geo n_eff {g:.2f})" for a, (p, r, g) in sorted(s_.items())))
     for ds in args.datasets:
@@ -99,16 +106,15 @@ def main():
             for name, (kind, obj) in meths.items():
                 t0 = time.time()
                 if kind == "bm4d":
-                    outs[name] = base3.classical_decoder("bm4d", sel[name][a][0] if args.dial else 1.0)(vnb, sg / np.sqrt(a))[0]
+                    outs[name] = base3.classical_decoder("bm4d", sel[name][a][0])(vnb, sg / np.sqrt(a))[0]
                 elif kind == "model":
                     outs[name] = base3.model_decoder(obj[0], dev)(vnb, sg / np.sqrt(a))[0]
                 else:
                     outs[name] = RF.ddm2_outputs(obj, ens[A], dev, 20261116 + 1000 * ds + meta[i][1], sg).mean(0)
-                if args.dial:
-                    outs[name] = outs[name] + sel[name][a][1] * (inp - outs[name])
+                outs[name] = outs[name] + sel[name][a][1] * (inp - outs[name])   # dial (r = 0 without --dial)
                 print(f"{tag} a={a} {name}: {time.time() - t0:.0f} s", flush=True)
-            ne = {n: neff_single(o, ref, ens, a) for n, o in outs.items()}
-            txt.append(f"{tag} a={a}: " + ", ".join(f"{n} {v:.2f}" for n, v in ne.items()) + f"  (plain averaging = {a})")
+            ne = {n: pooled(n, ds, a, sel[n][a][0], sel[n][a][1]) for n in outs}
+            txt.append(f"{tag} a={a}: " + ", ".join(f"{n} {v:.2f}" for n, v in ne.items()) + f"  (scan pooled; plain averaging = {a})")
             rows.append((a, inp, outs, ref, ne))
         lab = lambda n, a: n + ((f" r{sel[n][a][1]:.2f}" + (f" p{sel[n][a][0]:g}" if sel[n][a][0] is not None else ""))
                                 if args.dial else "")
@@ -116,7 +122,7 @@ def main():
         cols = len(meths) + 3
         f, ax = plt.subplots(len(rows), cols, figsize=(2.3 * cols, 2.4 * len(rows)), squeeze=False)
         for r, (a, inp, outs, ref, ne) in enumerate(rows):
-            panels = [(f"input: mean of {a}", inp)] + [(f"{lab(n, a)}\nn_eff {ne[n]:.1f}", o) for n, o in outs.items()] \
+            panels = [(f"input: mean of {a}", inp)] + [(f"{lab(n, a)}\nscan n_eff {ne[n]:.1f}", o) for n, o in outs.items()] \
                      + [(f"reference: mean of {N - a}", ref), (f"all {N}", ens.mean(0))]
             for c, (t, im) in enumerate(panels):
                 ax[r, c].imshow(cmag(im), cmap="gray", vmin=0, vmax=vmax); ax[r, c].set_title(t, fontsize=8)
