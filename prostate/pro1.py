@@ -148,11 +148,12 @@ def _init(group, n_exams):
 
 
 def _task(task):
-    method, i = task
+    method, i, grid = task          # grid travels with the task: spawned workers re-import base3 and would see the
+                                    # default GRID, not the main process's --p override (bug found 2026-11-20)
     x, meta, sig, nb = _G["x"], _G["meta"], _G["sig"], _G["nb"]
     t0 = time.time()
     out = {str(p): rows_of(base3.score(base3.classical_decoder(method, p), x[nb[i]], float(sig[i]), _G["combos"]),
-                           meta[i][0], meta[i][1], float(sig[i])) for p in base3.GRID[method]}
+                           meta[i][0], meta[i][1], float(sig[i])) for p in grid}
     return i, out, time.time() - t0
 
 
@@ -193,7 +194,7 @@ def classical(args):
             while todo or running:
                 while todo and len(running) < args.workers and _can_submit(args, est):
                     busy(True)
-                    running.add(ex.submit(_task, (args.method, todo.pop(0))))
+                    running.add(ex.submit(_task, (args.method, todo.pop(0), tuple(base3.GRID[args.method]))))
                 if not running:                                 # outside the window / GPU busy: idle
                     busy(False); time.sleep(60); continue
                 done, running = wait(running, timeout=60, return_when=FIRST_COMPLETED)
