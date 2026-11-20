@@ -117,3 +117,11 @@ The bug and the fix are as in BASE3 Amendment 1 (commit be37213): stage I is cal
 - The invalid DDM2 review outputs and figures are removed (user, 2026-11-19).
 - The ASL rerun goes first, at the user's request.
 - Nothing else changes.
+
+## Amendment 4 (2026-11-20, before any BM4D test result was read): BM4D p = 4
+- **BM4D grid extended with p = 4** (user approved). With p 2 and 3 on validation, the best p is interior for a >= 2
+  (p 2 at a = 2-3, p 1.5 at a >= 6), but at a = 1 it is still the grid maximum (dial-best geometric-mean n_eff:
+  p 2 5.53, p 3 5.79). p 4 is run on the same validation and test slices (`--p 4`, outputs `BM4D_c1_val_p4`,
+  `BM4D_c1_test_p4`); selection on validation uses all seven strengths, at every a. Another fairness fix in BM4D's favour.
+- The first p 2/3 validation run was invalid (worker processes ignored `--p` and recomputed the default grid,
+  bit-identical to `BM4D_c1_val`); it was deleted and rerun after the fix (commit 0044b6d).

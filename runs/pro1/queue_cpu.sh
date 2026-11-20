@@ -19,4 +19,7 @@ step() { local name=$1 out=$2; shift 2
 step BM4D_c1_test     $R/BM4D_c1_test     --group test --est-min 85
 step BM4D_c1_val_p23  $R/BM4D_c1_val_p23  --group val  --est-min 45 --p 2 3
 step BM4D_c1_test_p23 $R/BM4D_c1_test_p23 --group test --est-min 45 --p 2 3
+# 3) amendment 4 (2026-11-20): p 4 (a = 1 still preferred the grid maximum p 3 on validation)
+step BM4D_c1_val_p4   $R/BM4D_c1_val_p4   --group val  --est-min 30 --p 4
+step BM4D_c1_test_p4  $R/BM4D_c1_test_p4  --group test --est-min 30 --p 4
 echo "[$(date +'%m-%d %H:%M:%S')] ALL_DONE" >> $Q
