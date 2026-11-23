@@ -125,3 +125,19 @@ The bug and the fix are as in BASE3 Amendment 1 (commit be37213): stage I is cal
   `BM4D_c1_test_p4`); selection on validation uses all seven strengths, at every a. Another fairness fix in BM4D's favour.
 - The first p 2/3 validation run was invalid (worker processes ignored `--p` and recomputed the default grid,
   bit-identical to `BM4D_c1_val`); it was deleted and rerun after the fix (commit 0044b6d).
+
+## Amendment 5 (2026-11-23, after validation selection, before any test result was read): undefined n_eff
+- **Why it occurs.** Per slice, n_eff = sigma^2 / (MSE - sigma^2/(N - a)), where MSE (output vs the mean of the other
+  N - a repetitions) is averaged over the splits. When the reference carries most of the measured error, the
+  subtracted reference noise can exceed the MSE by chance, making the denominator <= 0 and n_eff undefined (the scorer
+  writes inf). This is an estimator-noise effect, not a method failure. It is most likely near the corners of the a
+  range: at large a, where the reference is a mean of few repetitions (here a = 9, reference of 3) and the output is
+  already close to the truth. On validation, 10 of 1101 slices at a = 9 are undefined for at least one
+  method/checkpoint/r, none at the other a.
+- **Rule (user).** For each group (validation, test) and each a, a slice is excluded for **every** method if its
+  n_eff is undefined for any scored candidate (any method, seed, checkpoint or p, and r). The comparison set is the
+  same for all methods; BM4D comparisons use its central slices minus the excluded ones. The number of excluded
+  slices per a (and per exam on test) is reported with every table, and the explanation above is disclosed.
+- **Effect on selection.** With the rule, the a = 9 choices are checkpoint 3000 (ours, CDLNet, PER, DDM2 s102) and
+  1000 (DDM2 s101), instead of 500 picked through an inf; other a are unchanged. The test models being scored
+  (`runs/pro1/queue_gpu_test.sh`) are the same under either handling.
