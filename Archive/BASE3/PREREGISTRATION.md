@@ -93,3 +93,12 @@ Predictions:
   - Stage III is retrained for seeds 101 and 102, and the evaluations are redone at iterations 1000, 2000 and 3000 on datasets 6 and 8.
   - Everything else is unchanged: settings, splits, seeds, the DDM2 rows of the primary tests (Holm over 6) and the report.
 - **The invalid DDM2 results are removed** (user, 2026-11-19), and the report is regenerated.
+
+## Amendment 2 (2026-11-23, after the BASE3 test was read): DDM2 aligned with the official implementation
+- Same reason and code as PRO1 Amendment 6 (`baselines/ddm2_off.py`; audit in docs/experiments/27).
+- DDM2OFF_s101 and s102 use the existing stage I (`runs/ddm2cur/s<seed>/stage1`, it 2000) and are trained on
+  datasets 1 + 5.
+- Scored at checkpoints 1000, 2000 and 3000 on datasets 6 and 8 (`ddm2_off.py asl`).
+- Selection is cross-fitted as before.
+- The DDM2 rows of the primary tests (Holm over 6) use DDM2OFF. The earlier DDM2 results are kept as the "simplified
+  DDM2 variant", descriptive only.

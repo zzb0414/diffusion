@@ -141,3 +141,33 @@ The bug and the fix are as in BASE3 Amendment 1 (commit be37213): stage I is cal
 - **Effect on selection.** With the rule, the a = 9 choices are checkpoint 3000 (ours, CDLNet, PER, DDM2 s102) and
   1000 (DDM2 s101), instead of 500 picked through an inf; other a are unchanged. The test models being scored
   (`runs/pro1/queue_gpu_test.sh`) are the same under either handling.
+
+## Amendment 6 (2026-11-23, after the PRO1 test was read): DDM2 aligned with the official implementation
+- **Why.** At the user's request, an audit (docs/experiments/27, 2026-11-23) compared our DDM2 (`ddm2_cur.py`) with
+  the official code (github.com/StanfordMIMI/DDM2) and the paper. Stage III was not aligned. Ours trained on the
+  stage-I output as target, with Gaussian noise. The official stage III regresses onto the noisy observation, and
+  its input is the stage-I estimate plus the spatially shuffled stage-I residual. The sampler was also simplified.
+  The change is made for correctness, not because of the test results; the user decided it is crucial.
+- **Aligned DDM2** (`baselines/ddm2_off.py`, written from the paper and the code; the code has no licence, so nothing
+  was copied):
+  - Settings as official: per-volume max normalisation; stage-II matched state (the closest-t rule); VP schedule
+    rev_warmup70 with T = 1000; one t per batch; centred, shuffled residual noise with the mean calibration;
+    x0 output; loss MSE to the noisy X; sampler from the matched state with 4-flip averaging, clipping and
+    posterior steps.
+  - Checked numerically against the official modules of a local clone (`ddm2_off.py verify`): the schedule,
+    training input and target, sampler (t_m = 1, 2, 37, 260) and stage-II rule are identical.
+  - Deviations, all documented:
+    - stage I as before (per-repetition N2N, the same checkpoints `runs/pro1/DDM2_s<seed>/stage1`, it 2000);
+    - complex data are scaled only, with no 2t − 1 shift;
+    - the protocol budget (3000 iterations, Adam 1e-3, 8 slices × 12 repetitions per batch as 2 accumulated halves,
+      the U-Net 32/32 of every method).
+- **Runs.** DDM2OFF_s101 and s102, on the 38 training exams.
+- **Selection.** The rule of `pro1_select.py`: per seed and a, checkpoint (500–3000) and r, on validation.
+  - Scored on every 3rd slice of each validation scan, not every slice. This is a compute limit: the official
+    sampler takes about 5 s per slice, against about 1.3 s before.
+  - Amendment 5 applies: exclusions from `selection.json` plus any undefined DDM2OFF slice.
+  - Code `prostate/pro1_select_ddm2off.py`; outputs `selection_ddm2off.json`.
+- **Test.** Every test slice, for the selected checkpoints and the last one.
+- **Primary tests.** The DDM2 rows of the Holm family (ours / DDM2 + dial, a = 1 and 11) use DDM2OFF. The earlier
+  DDM2 results stay in the record as "simplified DDM2 variant", descriptive only.
+- **Prediction.** DDM2OFF scores above the simplified variant, and ours stays above DDM2OFF at a = 1 and 11.
