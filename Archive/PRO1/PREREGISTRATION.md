@@ -183,3 +183,20 @@ The bug and the fix are as in BASE3 Amendment 1 (commit be37213): stage I is cal
   s101 {2500, 3000}, s102 {1000, 3000} (`runs/pro1/ddm2off_test_iters_a7_s<seed>.txt`). `selection_ddm2off.json`
   is unchanged; the report applies this mapping.
 - The partial test scoring of s101 checkpoint 500 (started 2026-11-24 08:23) is stopped and not used; no score was read.
+
+## Amendment 8 (2026-11-24, exploratory, before training): DDM2 with the official training budget
+- **Why.** The aligned DDM2 (Amendment 6) was trained with the shared protocol budget (3000 iterations). The user
+  asked where DDM2's limit is when trained with its own published budget, as a sensitivity analysis of the
+  "same budget" fairness rule.
+- **What changes (only stage III's optimisation).** Official `config/hardi_150.json`: 100 000 iterations, batch 32
+  images (random slice-repetition pairs), Adam lr 1e-4, no gradient clipping, no EMA, checkpoints every 10 000.
+  Unchanged: the network (U-Net 32/32 of every method; the official network is about 3.5× larger, a possible
+  second run decided after this one), stage I (`runs/pro1/DDM2_s101`, 2000 iterations; official 10 000), stage II,
+  the sampler and the scoring. One seed (101). Code `baselines/ddm2_off_full.py`; run `runs/pro1/DDM2FULL_s101`.
+- **Selection.** Validation, every 3rd slice (as Amendment 6), checkpoints 20k, 50k, 100k; checkpoint and dial r per
+  a by `prostate/pro1_select_ddm2full.py` (rule of Amendment 6, ties at r = 1 as Amendment 7).
+- **Test.** All test slices for the selected checkpoints with r < 1, plus 100k.
+- **Status.** Exploratory: not in the Holm family, which keeps DDM2OFF (budget-matched). Reported descriptively as
+  ours / DDM2-full-budget (+ dial) per a: exam-level geometric mean, exams favouring ours, 90% bootstrap CI.
+- **Prediction.** The longer budget raises DDM2's published n_eff above DDM2OFF's, and ours (3000 iterations) stays
+  above DDM2-full-budget + dial at a = 1 and 11.
