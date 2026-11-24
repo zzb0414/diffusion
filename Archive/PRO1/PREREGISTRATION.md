@@ -171,3 +171,15 @@ The bug and the fix are as in BASE3 Amendment 1 (commit be37213): stage I is cal
 - **Primary tests.** The DDM2 rows of the Holm family (ours / DDM2 + dial, a = 1 and 11) use DDM2OFF. The earlier
   DDM2 results stay in the record as "simplified DDM2 variant", descriptive only.
 - **Prediction.** DDM2OFF scores above the simplified variant, and ours stays above DDM2OFF at a = 1 and 11.
+
+## Amendment 7 (2026-11-24, before any DDM2OFF test score was read): ties at r = 1
+- **Why.** In `selection_ddm2off.json`, both seeds select checkpoint 500 with r = 1 at a = 9 and 11. At r = 1 the
+  output is x̂₀ + 1·(A-mean − x̂₀) = the plain average, whatever the checkpoint, so every checkpoint ties and the
+  selection rule's tie order (first checkpoint listed) picked 500. On validation, the r = 1 scores of checkpoints 500
+  and 3000 agree on every slice to 1.1e-15 (relative). Scoring checkpoint 500 on test (about 5 h per seed) would add
+  no information.
+- **Rule.** A selected (checkpoint, r = 1) is scored on test with the last checkpoint (3000) at r = 1, which is
+  identical by construction. Test checkpoints are therefore the selected ones with r < 1, plus 3000:
+  s101 {2500, 3000}, s102 {1000, 3000} (`runs/pro1/ddm2off_test_iters_a7_s<seed>.txt`). `selection_ddm2off.json`
+  is unchanged; the report applies this mapping.
+- The partial test scoring of s101 checkpoint 500 (started 2026-11-24 08:23) is stopped and not used; no score was read.
