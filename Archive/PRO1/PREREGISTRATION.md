@@ -200,3 +200,59 @@ The bug and the fix are as in BASE3 Amendment 1 (commit be37213): stage I is cal
   ours / DDM2-full-budget (+ dial) per a: exam-level geometric mean, exams favouring ours, 90% bootstrap CI.
 - **Prediction.** The longer budget raises DDM2's published n_eff above DDM2OFF's, and ours (3000 iterations) stays
   above DDM2-full-budget + dial at a = 1 and 11.
+
+## Amendment 9 (2026-11-25, after the PRO1 test was read; before any score of the new runs): DDM2 as published
+- **Why.** A behavioural review (user request; `baselines/ddm2_review_figs.py`, `baselines/ddm2_leak_check.py`)
+  found that the stage I of Amendments 6–8 (blind per-repetition N2N) keeps about 26% of the repetition's own noise.
+  The official stage I predicts a volume from its neighbouring volumes and keeps none. The official stage III
+  regresses onto the noisy repetition, so it learns to copy the leaked noise back: the share of a repetition's own
+  noise in DDM2's output is about 0.3 at 3k iterations and about 1.0 at 100k. Validation n_eff at a = 1 without the
+  dial falls with training (1.78 at 500 iterations, 1.31 at 3k, 0.30 at 100k). DDM2OFF and DDM2FULL (Amendments 6–8)
+  are therefore superseded. Their results stay in the record, descriptive only, labelled "DDM2 with a non-official
+  stage I". Amendment 8 was stopped during validation and has no test score.
+- **Decision (user, 2026-11-25).** DDM2 is run as published, scored at the full depth of each dataset only. DDM2's
+  stage I needs neighbouring repetitions, so it is limited when a is small. Tuning a published model for small a is
+  not this study's task. To support that statement, our own adaptation is scored at a = 1 only.
+- **DDM2 as published (`nb`), `baselines/ddm2_faithful.py`.** Everything is official, except the adaptations listed
+  in the file header:
+  - **Stage I** predicts repetition j from its two neighbours j − 1 and j + 1, cyclic (official `data/mri_dataset.py`,
+    padding 3 → one neighbour each side).
+    - Training: 10k iterations, batch 32, Adam 1e-4, CosineAnnealingLR(T_max 100k, eta_min 1e-6), MSE, random
+      flips.
+    - Evaluation: the neighbours are taken within the input half only.
+  - **Stage II** is unchanged (verified identical to the official code).
+  - **Stage III:** 100k iterations, batch 32, Adam 1e-4, no clipping, no EMA. Stage I is applied on the fly to the
+    flipped condition. Training input verified identical to the official one.
+  - **Sampler:** the official one, final checkpoints (no checkpoint selection).
+  - **Networks:** SR3's U-Net, vendored (`third_party/sr3`, Apache-2.0) with two marked changes. Verified equal to
+    DDM2's own network (version v1) in both stages.
+    - Settings: inner 32, multipliers 1 2 4 8 8, 2 residual blocks, GroupNorm 32.
+    - Attention at 1/8 of the image size (12 at 96 × 96; official 16 at 128) and in the middle block.
+    - About 24.4 M parameters.
+  - **Adaptations:** complex data are scaled only (no shift); 2 input/output channels (re, im).
+  - **Scored at a = 11.** Each repetition of the 11-repetition input half gets one sample; the estimate is their
+    mean. Run `runs/pro1/DDM2F_nb_s101`.
+- **Our adaptation for small a (`bs`).**
+  - Stage I is a single-image blind-spot denoiser. It is trained on single repetitions with the same network,
+    optimiser and budget as the official stage I, but its loss is taken only at the predicted pixel.
+    - The 5 × 5 block around each predicted pixel is replaced by the mean of the ring at distance 3 (the noise is
+      spatially correlated up to lag 2).
+    - Grid spacing 6; 36 phases at inference.
+    - Its output is independent of the image's own noise within distance 2, which the verification checks exactly.
+  - Stage III and the sampler are as in `nb`. The stage-I output is precomputed on the unflipped image and flipped
+    with it.
+  - Scored at a = 1. Run `runs/pro1/DDM2F_bs_s101`.
+- **Gate (before any validation or test score).**
+  - `ddm2_faithful.py leak` on 2 validation scans. The median share of the repetition's own noise in the stage-I
+    output must be ≤ 0.05 for both variants.
+  - If `bs` fails, its blind-spot radius is increased and stage I and III are retrained. The gate result is logged
+    either way.
+- **Seed and data.** One seed (101); the 38 training exams.
+- **Selection.** Dial r only (no checkpoint), per variant at its a, on every 3rd validation slice (as Amendment 6).
+  The rule is that of `pro1_select.py`; Amendment 5 exclusions apply.
+- **Test.** Every test slice: `nb` at a = 11, `bs` at a = 1.
+- **Primary tests (Holm over 6), DDM2 rows.**
+  - Ours / DDM2 + dial at a = 11 uses `nb` (DDM2 as published).
+  - Ours / DDM2 + dial at a = 1 uses `bs`, labelled "DDM2, our single-image adaptation".
+  - The BM4D and Rep2Rep-Shuffle + CDLNet rows are unchanged.
+- **Predictions.** Ours stays above both rows. `nb` scores above DDM2OFF at a = 11 (published n_eff 2.61 on test).

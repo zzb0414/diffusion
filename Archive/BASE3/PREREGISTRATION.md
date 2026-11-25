@@ -102,3 +102,19 @@ Predictions:
 - Selection is cross-fitted as before.
 - The DDM2 rows of the primary tests (Holm over 6) use DDM2OFF. The earlier DDM2 results are kept as the "simplified
   DDM2 variant", descriptive only.
+
+## Amendment 3 (2026-11-25, after the BASE3 test was read; before any score of the new runs): DDM2 as published
+- Same reason, code and decision as PRO1 Amendment 9 (`baselines/ddm2_faithful.py`). DDM2OFF (Amendment 2) is
+  superseded: its stage I is not the official one and leaks the repetition's own noise. Its results stay in the
+  record, descriptive only.
+- **Runs.** `runs/base3/DDM2F_nb_s101` (DDM2 as published) and `runs/base3/DDM2F_bs_s101` (our single-image
+  adaptation). Seed 101, trained on datasets 1 + 5 (80 × 80; attention at 10 × 10).
+- **Gate.** As PRO1 Amendment 9, on training dataset 1 (ASL has no validation set; the test datasets stay untouched
+  until scoring). The stage-I leak must be ≤ 0.05.
+- **Scoring.** Datasets 6 and 8. `nb` at a = 9, `bs` at a = 1. Dial r cross-fitted over the folds as before (no
+  checkpoint choice: final checkpoints).
+- **Primary tests (Holm over 6), DDM2 rows.**
+  - Ours / DDM2 + dial on 1104c at a = 9 uses `nb`.
+  - At a = 1 it uses `bs`, labelled "DDM2, our single-image adaptation".
+  - The other rows are unchanged.
+- **Prediction.** Ours stays above both.
