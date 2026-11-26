@@ -118,3 +118,10 @@ Predictions:
   - At a = 1 it uses `bs`, labelled "DDM2, our single-image adaptation".
   - The other rows are unchanged.
 - **Prediction.** Ours stays above both.
+
+## Amendment 4 (2026-11-26, before any ASL DDM2F training or score): larger blind spot for the single-image adaptation
+- Same reason and change as PRO1 Amendment 10. On ASL dataset 1, the best linear predictor of a pixel's own noise
+  keeps 0.070 of it with a 5 × 5 block and 0.022 with 9 × 9.
+- `bs` therefore uses R = 4 (run `runs/base3/DDM2F_bs4_s101`). The R = 2 ASL run was never trained.
+- The gate is checked right after stage I. The R = 6 fallback is as in PRO1 Amendment 10; everything else is as in
+  Amendment 3.

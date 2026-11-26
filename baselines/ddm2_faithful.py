@@ -212,6 +212,7 @@ def load_stage1(run, dev):
     blob = torch.load(os.path.join(run, "stage1", "ckpt", f"s1_{S1['ITERS']:06d}.pkl"), map_location=dev, weights_only=False)
     n1 = Stage1Net(blob["cfg"]["variant"], blob["cfg"]["size"]).to(dev)
     n1.load_state_dict(blob["state_dict"]); n1.eval()
+    BS.update(blob["cfg"].get("BS", {}))                           # blind-spot geometry of this run (Amendment 10)
     return n1, blob["cfg"]
 
 
@@ -406,13 +407,14 @@ def leak(args):
     from _data import load_datasets, prostate_ids
     from ddm2_review_figs import masks_s2
     dev = "cuda" if torch.cuda.is_available() else "cpu"
-    n1, c1 = load_stage1(args.run, dev); n3, _ = load_stage3(args.run, dev, args.iter)
+    n1, c1 = load_stage1(args.run, dev)
+    n3 = None if args.stage1_only else load_stage3(args.run, dev, args.iter)[0]
     check_a(c1["variant"], args.a)
     ids = prostate_ids("val", "x", 2) if str(c1["datasets"][0]).startswith("P") else [1]   # ASL: a training dataset (no validation set; test untouched)
     x, meta, sig = load_datasets(ids)
     c = D.norm_consts(x, meta)
     N = x.shape[1]
-    K = {"stage I": [], "sample": []}
+    K = {"stage I": []} if n3 is None else {"stage I": [], "sample": []}
     for i in range(0, len(meta), max(1, len(meta) // args.slices)):
         ens = x[i].double().numpy(); mask, _ = masks_s2(ens)
         ref = (ens.sum(0)[None] - ens) / (N - 1)
@@ -420,15 +422,17 @@ def leak(args):
         for j in range(N):                                         # input half: j and its a - 1 cyclic successors
             cb = sorted((j + q) % N for q in range(args.a))
             yb = stage1_apply(n1, Xn, cb)[cb.index(j)]
-            tm = D.match(Xn[j:j + 1], yb[None]).clamp_min(1)
-            smp = D.sample(n3, Xn[j:j + 1].clone(), tm, generator=torch.Generator(device=dev).manual_seed(j))[0]
-            for k, o in (("stage I", yb), ("sample", smp)):
+            outs = [("stage I", yb)]
+            if n3 is not None:
+                tm = D.match(Xn[j:j + 1], yb[None]).clamp_min(1)
+                outs.append(("sample", D.sample(n3, Xn[j:j + 1].clone(), tm, generator=torch.Generator(device=dev).manual_seed(j))[0]))
+            for k, o in outs:
                 o = o.double().cpu().numpy() * float(c[i][j])
                 aa, bb = (ens[j] - ref[j])[:, mask].ravel(), (o - ref[j])[:, mask].ravel()
                 K[k].append(float((aa * bb).sum() / (aa * aa).sum()) * N / (N - 1) - 1.0 / (N - 1))
     out = {k: dict(median=float(np.median(v)), p5=float(np.percentile(v, 5)), p95=float(np.percentile(v, 95)), n=len(v)) for k, v in K.items()}
     print(json.dumps(out, indent=1))
-    json.dump(out, open(os.path.join(args.run, f"leak_a{args.a}.json"), "w"), indent=1)
+    json.dump(out, open(os.path.join(args.run, f"leak_a{args.a}" + ("_stage1" if n3 is None else "") + ".json"), "w"), indent=1)
 
 
 # ---------------------------------------------------------------- verification against the official code
@@ -497,21 +501,26 @@ def verify(args):
         lm = F.mse_loss(n3(D.train_input(X, yb, tm, u, perm), u), X)
     assert torch.allclose(lo, lm, rtol=1e-5), (float(lo), float(lm))
     ok.append(f"stage-III step (stage I on the fly, SR3 networks): official loss {float(lo):.8f} = ours {float(lm):.8f}")
-    # 4. blind spot: the output at a pixel does not depend on the input within Chebyshev distance 2
-    torch.manual_seed(5)
-    nb_ = Stage1Net("bs", 32).eval()
-    Xs = torch.randn(3, 2, 32, 32)
-    with torch.no_grad():
-        base = stage1_apply(nb_, Xs, [0, 1, 2])
-        worst = 0.0
-        for (qy, qx) in ((0, 0), (5, 7), (16, 16), (31, 30), (12, 1)):
-            Z = Xs.clone(); Z[1, :, qy, qx] += 10.0
-            o = stage1_apply(nb_, Z, [0, 1, 2])
-            ys, xs_ = slice(max(qy - 2, 0), qy + 3), slice(max(qx - 2, 0), qx + 3)
-            worst = max(worst, float((o[1, :, ys, xs_] - base[1, :, ys, xs_]).abs().max()))
-            assert float((o[1] - base[1]).abs().max()) > 0, "perturbation had no effect at all"
-    assert worst == 0.0, worst
-    ok.append("blind spot: output within distance 2 of a perturbed pixel unchanged (exactly 0, 5 positions incl. edges)")
+    # 4. blind spot: the output at a pixel does not depend on the input within Chebyshev distance R (R = 2 and 4)
+    keep = dict(BS)
+    for R_ in (2, 4):
+        BS.update(R=R_, SP=2 * R_ + 2)
+        torch.manual_seed(5)
+        nb_ = Stage1Net("bs", 32).eval()
+        Xs = torch.randn(3, 2, 32, 32)
+        with torch.no_grad():
+            base = stage1_apply(nb_, Xs, [0, 1, 2])
+            worst = 0.0
+            for (qy, qx) in ((0, 0), (5, 7), (16, 16), (31, 30), (12, 1)):
+                Z = Xs.clone(); Z[1, :, qy, qx] += 10.0
+                o = stage1_apply(nb_, Z, [0, 1, 2])
+                ys, xs_ = slice(max(qy - R_, 0), qy + R_ + 1), slice(max(qx - R_, 0), qx + R_ + 1)
+                worst = max(worst, float((o[1, :, ys, xs_] - base[1, :, ys, xs_]).abs().max()))
+                assert float((o[1] - base[1]).abs().max()) > 0, "perturbation had no effect at all"
+        assert worst == 0.0, (R_, worst)
+        ok.append(f"blind spot R = {R_} (SP {BS['SP']}): output within distance {R_} of a perturbed pixel unchanged "
+                  "(exactly 0, 5 positions incl. edges)")
+    BS.clear(); BS.update(keep)
     # 5. stage-I schedule as official model_stage1.py: CosineAnnealingLR(T_max = stage-III n_iter), eta_min = lr / 100
     assert S1["COS_TMAX"] == 100000 and abs(S1["ETA_MIN"] - S1["LR"] * 0.01) < 1e-15
     ok.append("stage-I optimiser: Adam 1e-4, CosineAnnealingLR(T_max 100000, eta_min 1e-6), 10k iterations, batch 32")
@@ -527,6 +536,7 @@ def main():
         t.add_argument("--variant", choices=("nb", "bs"), required=True); t.add_argument("--seed", type=int, default=101)
         t.add_argument("--outdir", required=True); t.add_argument("--datasets", nargs="+", required=True)
         t.add_argument("--smoke", type=int, default=0)
+        t.add_argument("--bs-r", type=int, default=2, help="blind-spot radius (stage1 bs only; grid spacing 2R + 2)")
     p = sp.add_parser("pro1")
     for k in ("--run", "--group", "--out"):
         p.add_argument(k, required=True)
@@ -539,7 +549,11 @@ def main():
     lk = sp.add_parser("leak")
     lk.add_argument("--run", required=True); lk.add_argument("--a", type=int, required=True)
     lk.add_argument("--iter", type=int, default=0); lk.add_argument("--slices", type=int, default=4); lk.add_argument("--smoke", type=int, default=0)
+    lk.add_argument("--stage1-only", action="store_true", help="gate on stage I before stage III (Amendment 10)")
     args = ap.parse_args()
+    if args.cmd == "stage1" and args.bs_r != 2:
+        assert args.variant == "bs"
+        BS.update(R=args.bs_r, SP=2 * args.bs_r + 2)
     if args.cmd in ("stage1", "stage3"):
         from _data import parse_id
         args.datasets = [parse_id(d) for d in args.datasets]

@@ -256,3 +256,38 @@ The bug and the fix are as in BASE3 Amendment 1 (commit be37213): stage I is cal
   - Ours / DDM2 + dial at a = 1 uses `bs`, labelled "DDM2, our single-image adaptation".
   - The BM4D and Rep2Rep-Shuffle + CDLNet rows are unchanged.
 - **Predictions.** Ours stays above both rows. `nb` scores above DDM2OFF at a = 11 (published n_eff 2.61 on test).
+
+## Amendment 10 (2026-11-26, after the bs gate failed; before any score of bs): larger blind spot for the single-image adaptation
+- **Gate result (Amendment 9).** `nb` passed: the median own-noise share of stage I is −0.017 (p5 −0.056, p95 0.006;
+  48 repetitions). `bs` (R = 2, 5 × 5 block) failed: the median is 0.079 (p5 0.029, p95 0.173), above 0.05. Its final
+  sample keeps 0.43. Following Amendment 9, `bs` R = 2 (`runs/pro1/DDM2F_bs_s101`) is not scored. It stays in the
+  record as a failed gate.
+- **Cause.** On the gate scans, the prostate noise is correlated over a longer distance than ASL's, mainly along x
+  (`baselines/ddm2_bs_radius.py`, `runs/pro1/DDM2F_bs_s101/bs_radius.json`).
+
+  | lag | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+  |---|---|---|---|---|---|---|---|---|
+  | along x | 0.27 | 0.17 | 0.12 | 0.11 | 0.07 | 0.07 | 0.04 | 0.05 |
+  | along y | 0.30 | 0.06 | 0.08 | 0.01 | 0.02 | 0.02 | 0.01 | 0.01 |
+
+  The best linear predictor of a pixel's own noise from the noise outside its block keeps this share on held-out
+  slices (a measure of what stage I can exploit):
+
+  | block | prostate | ASL |
+  |---|---|---|
+  | 5 × 5 | 0.050 | 0.070 |
+  | 9 × 9 | 0.021 | 0.022 |
+
+  The trained network exceeded this share at 5 × 5 (0.079).
+- **Change: blind-spot radius R = 4.**
+  - A 9 × 9 block, replaced by the mean of the ring at distance 5. Grid spacing 10; 100 phases at inference.
+  - The same setting is used in both domains.
+  - Verified: the output within distance 4 of a perturbed pixel is exactly unchanged (`ddm2_faithful.py verify`).
+  - Everything else is as in Amendment 9.
+  - Runs: `runs/pro1/DDM2F_bs4_s101` and `runs/base3/DDM2F_bs4_s101`; scores in `DDM2F_bs4_s101_a1`.
+- **Gate placement.** Same metric and threshold (|median| ≤ 0.05 on stage I), now checked right after stage I
+  (`leak --stage1-only`), before stage III is trained. The final sample's share is reported, not gated; for `nb` it is
+  0.10 because the official sampler starts from the noisy repetition itself.
+- **If R = 4 fails,** R = 6 is tried once (13 × 13 block, spacing 14). If that also fails, the a = 1 DDM2 row is
+  reported as "adaptation not feasible", and the Holm family has 5 tests.
+- Selection, test scoring, primary tests and predictions are unchanged (a = 1 DDM2 row = `bs4`).

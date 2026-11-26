@@ -18,7 +18,7 @@ import base3_report_v2 as V2                                  # noqa: E402
 from base3_report import A, DS, B3, REPO, ratio, logs, fmt    # noqa: E402
 
 HEAD = "## RUN 2026-11-25 — BASE3 report v3 (Amendment 3): DDM2 as published (a = 9) and our single-image adaptation (a = 1)"
-FA = {1: "bs", 9: "nb"}                                       # DDM2F variant scored at each a
+FA = {1: "bs4", 9: "nb"}                                # DDM2F variant scored at each a (Amendment 4: bs with R = 4)
 
 
 def ddm2f(dry):

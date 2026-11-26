@@ -22,7 +22,7 @@ from pro1_report import A, R, DOC, DISCLOSE, col, holm       # noqa: E402
 from pro1_select import signal, undefined, mean_log, best    # noqa: E402
 
 HEAD = "## RUN 2026-11-25 — PRO1 report v3 (Amendment 9): DDM2 as published (a = 11) and our single-image adaptation (a = 1)"
-FA = {1: "bs", 11: "nb"}
+FA = {1: "bs4", 11: "nb"}                               # Amendment 10: bs with R = 4
 LAB = {1: "DDM2, our single-image adaptation", 11: "DDM2 as published"}
 
 
