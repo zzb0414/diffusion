@@ -1,0 +1,45 @@
+{
+ "DDM2F_s101": {
+  "dial": {
+   "1": {
+    "config": "final",
+    "r": 0.5,
+    "mean_log": 0.6199874418309945,
+    "neff": 1.8589046972604064,
+    "neff_r0_same_config": 1.1458202718965704
+   },
+   "11": {
+    "config": "final",
+    "r": 0.5,
+    "mean_log": 2.6224406969233214,
+    "neff": 13.769289268539227,
+    "neff_r0_same_config": 5.845234363976957
+   }
+  },
+  "published": {
+   "1": {
+    "config": "final",
+    "r": 0.0,
+    "neff": 1.1458202718965704
+   },
+   "11": {
+    "config": "final",
+    "r": 0.0,
+    "neff": 5.845234363976957
+   }
+  }
+ },
+ "_meta": {
+  "written": "2026-11-27 12:29",
+  "dry": false,
+  "slices": 369,
+  "every": 3,
+  "variants": {
+   "1": "bs4",
+   "11": "nb"
+  },
+  "excluded_count": {
+   "9": 3
+  }
+ }
+}
