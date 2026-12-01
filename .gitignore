@@ -37,3 +37,8 @@ runs/**/*.done
 runs/**/ckpt
 # local-only scan lists (scanner series ids; kept out of git)
 runs/**/*_scans.txt
+
+# per-unit run outputs (scores, parts, step logs) stay local; tracked summaries stay tracked,
+# new summaries/logs worth versioning are added with `git add -f` (2026-12-01)
+runs/**/*.json
+runs/**/*.log
