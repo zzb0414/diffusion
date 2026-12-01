@@ -1,0 +1,8 @@
+identity: ASL 1104c, a = 1, slices [3, 7, 11, 15, 19, 23, 27, 31], repetitions [0, 1, 2]; correlation of |output| with each slice's reference |mean of the other 9| over the union signal mask; 'structure' = after subtracting a Gaussian(3) blur.
+
+| method | own − best other (raw) | top-1 (raw) | own − best other (structure) | top-1 (structure) | mean output–output corr between slices (structure) | same for the references |
+|---|---:|---:|---:|---:|---:|---:|
+| input (1 repetition) | +0.056 | 1.00 | +0.049 | 0.83 | 0.010 | 0.019 |
+| DDM2 stage I | -0.061 | 0.17 | -0.023 | 0.17 | 0.151 | 0.019 |
+| DDM2 (r = 0) | -0.027 | 0.17 | -0.009 | 0.21 | 0.064 | 0.019 |
+| ours | +0.026 | 0.67 | +0.100 | 0.96 | 0.100 | 0.019 |
