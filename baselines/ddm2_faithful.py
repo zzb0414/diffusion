@@ -65,6 +65,10 @@ NET = dict(inner_channel=32, norm_groups=32, channel_mults=(1, 2, 4, 8, 8), res_
 S1 = dict(ITERS=10000, BATCH=32, LR=1e-4, COS_TMAX=100000, ETA_MIN=1e-6, CKPT_EVERY=2000)
 S3 = dict(ITERS=100000, BATCH=32, LR=1e-4, CKPT_EVERY=10000)
 BS = dict(R=2, SP=6)
+DATA = dict(CH=2, SIZE=0)   # channels (2 = complex re/im) and nominal network size (0 = image height); HARDI150 sets
+                            # CH = 1 (magnitude) and SIZE = 128 (official image_size: attention at 16 -> 4th level)
+DATA_DEFAULT = dict(DATA)
+HARDI = os.environ.get("DDM2_HARDI", os.path.join(os.environ.get("TEMP", "."), "ddm2_data", "stanford_hardi", "HARDI150.nii.gz"))
 MICRO = 2                      # gradient accumulation (equal halves; GroupNorm is per sample: same gradient)
 
 
@@ -78,7 +82,7 @@ class Stage3Net(nn.Module):
     """x0 network of stage III; levels passed as (b, 1), as the official diffusion.py does."""
     def __init__(self, size):
         super().__init__()
-        self.u = sr3(2, 2, size, True)
+        self.u = sr3(DATA["CH"], DATA["CH"], size, True)
 
     def forward(self, x, lev):
         return self.u(x, lev.reshape(-1, 1))
@@ -88,7 +92,7 @@ class Stage1Net(nn.Module):
     def __init__(self, variant, size):
         super().__init__()
         self.variant = variant
-        self.u = sr3(4 if variant == "nb" else 2, 2, size, False)
+        self.u = sr3(2 * DATA["CH"] if variant == "nb" else DATA["CH"], DATA["CH"], size, False)
 
     def forward(self, x):
         return self.u(x, None)
@@ -125,7 +129,8 @@ def bs_input(X, py, px):
 def stage1_apply(n1, Xs, order):
     """Stage-I outputs of the repetitions in `order` (nb: from their neighbours within `order`; bs: each alone)."""
     if n1.variant == "nb":
-        return n1(nb_cond(Xs, order))
+        cond = nb_cond(Xs, order)
+        return torch.cat([n1(cond[k:k + 16]) for k in range(0, cond.shape[0], 16)])   # chunked (per-sample network)
     X = Xs[list(order)]
     out = torch.zeros_like(X)
     B = X.shape[0]
@@ -137,7 +142,23 @@ def stage1_apply(n1, Xs, order):
 
 
 # ---------------------------------------------------------------- data
+def load_hardi():
+    """Stanford HARDI150 as the official data/mri_dataset.py: each of the 160 volumes / its max over the volume,
+    volumes 10..159 (b = 2000), x 2 - 1; images (81, 106) per axial slice. Returns (S, N, 1, H, W)."""
+    import nibabel as nib
+    raw = np.asarray(nib.load(HARDI).dataobj).astype(np.float32)
+    raw = raw / np.max(raw, axis=(0, 1, 2), keepdims=True)
+    raw = raw[..., 10:160] * 2 - 1
+    Xn = torch.from_numpy(np.ascontiguousarray(raw.transpose(2, 3, 0, 1)))[:, :, None]
+    meta = [("hardi150", s) for s in range(Xn.shape[0])]
+    return Xn, torch.ones(Xn.shape[:2]), meta, torch.ones(Xn.shape[0])
+
+
 def load(datasets, dev):
+    if [str(d) for d in datasets] == ["hardi150"]:
+        DATA.update(CH=1, SIZE=128)
+        return load_hardi()
+    DATA.clear(); DATA.update(DATA_DEFAULT)
     from _data import load_datasets
     x, meta, sig = load_datasets(datasets)
     c = D.norm_consts(x, meta)
@@ -172,10 +193,11 @@ def stage1(args):
     torch.manual_seed(args.seed); rng = np.random.default_rng(args.seed)
     Xn, c, meta, sig = load(args.datasets, dev)
     S_, N, _, H, W = Xn.shape
-    net = Stage1Net(args.variant, H).to(dev)
+    net = Stage1Net(args.variant, DATA["SIZE"] or H).to(dev)
     opt = torch.optim.Adam(net.parameters(), lr=S1["LR"])
     sch = torch.optim.lr_scheduler.CosineAnnealingLR(opt, S1["COS_TMAX"], eta_min=S1["ETA_MIN"])
-    cfg = dict(variant=args.variant, size=H, N=N, datasets=[str(d) for d in args.datasets], seed=args.seed, S1=S1, NET=NET, BS=BS)
+    cfg = dict(variant=args.variant, size=DATA["SIZE"] or H, N=N, datasets=[str(d) for d in args.datasets], seed=args.seed, S1=S1,
+               NET=NET, BS=BS, DATA=dict(DATA))
     json.dump(cfg, open(os.path.join(RUN, "config.json"), "w"), indent=2)
     log = logger(RUN)
     log(f"stage I {args.variant}: data {tuple(Xn.shape)}, {sum(p.numel() for p in net.parameters()) / 1e6:.2f} M parameters")
@@ -210,6 +232,7 @@ def stage1(args):
 
 def load_stage1(run, dev):
     blob = torch.load(os.path.join(run, "stage1", "ckpt", f"s1_{S1['ITERS']:06d}.pkl"), map_location=dev, weights_only=False)
+    DATA.clear(); DATA.update(blob["cfg"].get("DATA", DATA_DEFAULT))   # channels / size of this run
     n1 = Stage1Net(blob["cfg"]["variant"], blob["cfg"]["size"]).to(dev)
     n1.load_state_dict(blob["state_dict"]); n1.eval()
     BS.update(blob["cfg"].get("BS", {}))                           # blind-spot geometry of this run (Amendment 10)
@@ -238,9 +261,9 @@ def stage3(args):
         tms[i] = D.match(Xn[i], yn[i])
     n0 = int((tms == 0).sum()); tms.clamp_(min=1)
     q = np.percentile(tms.numpy(), [0, 5, 50, 95, 100]).tolist()
-    net = Stage3Net(H).to(dev)
+    net = Stage3Net(DATA["SIZE"] or H).to(dev)
     opt = torch.optim.Adam(net.parameters(), lr=S3["LR"])
-    cfg = dict(variant=args.variant, size=H, N=N, datasets=[str(d) for d in args.datasets], seed=args.seed, S3=S3, NET=NET,
+    cfg = dict(variant=args.variant, size=DATA["SIZE"] or H, N=N, DATA=dict(DATA), datasets=[str(d) for d in args.datasets], seed=args.seed, S3=S3, NET=NET,
                stage1=c1, matched_state_quantiles=q, matched_state_zero_clamped=n0)
     json.dump(cfg, open(os.path.join(RUN, "config.json"), "w"), indent=2)
     start = 0
@@ -285,6 +308,7 @@ def stage3(args):
 def load_stage3(run, dev, it=None):
     it = it or S3["ITERS"]
     blob = torch.load(os.path.join(run, "stage3", "ckpt", f"s3_{it:06d}.pkl"), map_location=dev, weights_only=False)
+    DATA.clear(); DATA.update(blob["cfg"].get("DATA", DATA_DEFAULT))
     net = Stage3Net(blob["cfg"]["size"]).to(dev)
     net.load_state_dict(blob["state_dict"]); net.eval()
     return net, blob["cfg"]
@@ -556,7 +580,7 @@ def main():
         BS.update(R=args.bs_r, SP=2 * args.bs_r + 2)
     if args.cmd in ("stage1", "stage3"):
         from _data import parse_id
-        args.datasets = [parse_id(d) for d in args.datasets]
+        args.datasets = args.datasets if args.datasets == ["hardi150"] else [parse_id(d) for d in args.datasets]
     if getattr(args, "smoke", 0):
         S1["ITERS"] = S1["CKPT_EVERY"] = S3["ITERS"] = S3["CKPT_EVERY"] = args.smoke
     {"verify": verify, "stage1": stage1, "stage3": stage3, "pro1": pro1_eval, "asl": asl_eval, "leak": leak}[args.cmd](args)

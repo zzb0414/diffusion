@@ -1,0 +1,4 @@
+HARDI CHECK OK:
+  HARDI150 loader == official MRIDataset (X and its condition, 5 indices incl. cyclic ends; data (76, 150, 1, 81, 106); max |diff| 0)
+  stage I nb: ours == official UNet v1 at 81 x 106, image_size 128 (max |diff| 0; 24.33 M parameters)
+  stage III: ours == official UNet v1 at 81 x 106, image_size 128 (max |diff| 0; 24.47 M parameters)
