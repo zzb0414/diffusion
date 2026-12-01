@@ -42,3 +42,4 @@ runs/**/*_scans.txt
 # new summaries/logs worth versioning are added with `git add -f` (2026-12-01)
 runs/**/*.json
 runs/**/*.log
+runs/**/logs/
