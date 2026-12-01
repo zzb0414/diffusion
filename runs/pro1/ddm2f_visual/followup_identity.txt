@@ -1,4 +1,4 @@
-identity: ASL 1104c, a = 1, slices [3, 7, 11, 15, 19, 23, 27, 31], repetitions [0, 1, 2]; correlation of |output| with each slice's reference |mean of the other 9| over the union signal mask; 'structure' = after subtracting a Gaussian(3) blur.
+identity: ASL 1104c, a = 1 (DDM2 bs4), slices [3, 7, 11, 15, 19, 23, 27, 31], input halves [(0,), (1,), (2,)]; correlation of |output| with each slice's reference |mean of the other 9| over the union signal mask; 'structure' = after subtracting a Gaussian(3) blur. Chance top-1 = 1/8.
 
 | method | own − best other (raw) | top-1 (raw) | own − best other (structure) | top-1 (structure) | mean output–output corr between slices (structure) | same for the references |
 |---|---:|---:|---:|---:|---:|---:|

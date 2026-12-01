@@ -78,37 +78,43 @@ def identity(args):
     x, meta, sig = load_datasets([6])
     c = D.norm_consts(x, meta)
     S = list(range(3, len(meta) - 2, 4))
-    J = (0, 1, 2)
     N = x.shape[1]
+    A = args.a
+    V = "bs4" if A == 1 else "nb"
+    CB = [tuple(cb) for cb in B3.subset()[A]][:3]           # first 3 scored input halves
+    J = tuple(range(len(CB)))                                # index of the input half
     mo, K = B3.load_model("slab", os.path.join(REPO, "runs", "lever", "AUG_s101", "foldall", "ckpt", "mse_003000.pkl"), dev)
     dec = B3.model_decoder(mo, dev); nb = B3.neighbours(meta, K).numpy()
-    n1, _ = F.load_stage1(os.path.join(REPO, "runs", "base3", "DDM2F_bs4_s101"), dev)
-    n3, _ = F.load_stage3(os.path.join(REPO, "runs", "base3", "DDM2F_bs4_s101"), dev)
-    outs = {k: {} for k in ("input (1 repetition)", "DDM2 stage I", "DDM2 (r = 0)", "ours")}
+    n1, _ = F.load_stage1(os.path.join(REPO, "runs", "base3", f"DDM2F_{V}_s101"), dev)
+    n3, _ = F.load_stage3(os.path.join(REPO, "runs", "base3", f"DDM2F_{V}_s101"), dev)
+    IN = f"input (average of {A})" if A > 1 else "input (1 repetition)"
+    outs = {k: {} for k in (IN, "DDM2 stage I", "DDM2 (r = 0)", "ours")}
     refs, masks = {}, {}
     for i in S:
         ens = x[i].double().numpy()
         masks[i], _ = masks_s2(ens)
         Xn = (x[i].float() / c[i].view(-1, 1, 1, 1)).to(dev)
-        s1 = (F.stage1_apply(n1, Xn, list(J)) * c[i][list(J)].view(-1, 1, 1, 1).to(dev)).double().cpu().numpy()
         g = torch.Generator(device=dev).manual_seed(20261116 + 1000 * 6 + meta[i][1])
-        est, _ = F.estimates(n1, n3, x[i], c[i], [(j,) for j in J], g, dev)
-        vnb = np.stack([x[nb[i]][k].double().numpy()[list(J)] for k in range(nb.shape[1])])
-        ou = dec(vnb, float(sig[i]))
-        for q, j in enumerate(J):
-            refs[(i, j)] = (ens.sum(0) - ens[j]) / (N - 1)
-            outs["input (1 repetition)"][(i, j)] = ens[j]
-            outs["DDM2 stage I"][(i, j)] = s1[q]
-            outs["DDM2 (r = 0)"][(i, j)] = est[q]
-            outs["ours"][(i, j)] = ou[q]
+        est, _ = F.estimates(n1, n3, x[i], c[i], CB, g, dev)
+        nbs = x[nb[i]].double().numpy()
+        for q, cb in enumerate(CB):
+            cb = sorted(cb); rest = [j for j in range(N) if j not in cb]
+            s1 = (F.stage1_apply(n1, Xn, cb) * c[i][cb].view(-1, 1, 1, 1).to(dev)).double().cpu().numpy().mean(0)
+            vnb = np.stack([nbs[k][cb].mean(0) for k in range(nbs.shape[0])])[:, None]
+            refs[(i, q)] = ens[rest].mean(0)
+            outs[IN][(i, q)] = ens[cb].mean(0)
+            outs["DDM2 stage I"][(i, q)] = s1
+            outs["DDM2 (r = 0)"][(i, q)] = est[q]
+            outs["ours"][(i, q)] = dec(vnb, float(sig[i]) / np.sqrt(A))[0]
         print("slice", meta[i][1], "done", flush=True)
     U = np.zeros_like(next(iter(masks.values())))
     for m in masks.values():
         U |= m
     hp = lambda im: im - gaussian_filter(im, 3.0)
     corr = lambda a, b: float(np.corrcoef(a[U], b[U])[0, 1])
-    L = [f"identity: ASL 1104c, a = 1, slices {[meta[i][1] for i in S]}, repetitions {list(J)}; correlation of |output| with each "
-         "slice's reference |mean of the other 9| over the union signal mask; 'structure' = after subtracting a Gaussian(3) blur.", "",
+    L = [f"identity: ASL 1104c, a = {A} (DDM2 {V}), slices {[meta[i][1] for i in S]}, input halves {CB}; correlation of |output| "
+         f"with each slice's reference |mean of the other {N - A}| over the union signal mask; 'structure' = after subtracting a "
+         "Gaussian(3) blur. Chance top-1 = 1/8.", "",
          "| method | own − best other (raw) | top-1 (raw) | own − best other (structure) | top-1 (structure) | "
          "mean output–output corr between slices (structure) | same for the references |", "|---|---:|---:|---:|---:|---:|---:|"]
     summ = {}
@@ -126,8 +132,9 @@ def identity(args):
         summ[k] = dict(raw=row["raw"], structure=row["structure"], out_out=float(oo), ref_ref=float(rr))
         L.append(f"| {k} | {row['raw'][0]:+.3f} | {row['raw'][1]:.2f} | {row['structure'][0]:+.3f} | {row['structure'][1]:.2f} | {oo:.3f} | {rr:.3f} |")
     print("\n".join(L))
-    open(os.path.join(OUT, "followup_identity.txt"), "w", encoding="utf-8").write("\n".join(L) + "\n")
-    json.dump(summ, open(os.path.join(OUT, "followup_identity.json"), "w"), indent=1)
+    sfx = "" if A == 1 else f"_a{A}"
+    open(os.path.join(OUT, f"followup_identity{sfx}.txt"), "w", encoding="utf-8").write("\n".join(L) + "\n")
+    json.dump(summ, open(os.path.join(OUT, f"followup_identity{sfx}.json"), "w"), indent=1)
 
 
 def hardi(args):
@@ -165,6 +172,6 @@ def hardi(args):
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(); ap.add_argument("cmd", choices=("banding", "identity", "hardi")); ap.add_argument("--data")
+    ap = argparse.ArgumentParser(); ap.add_argument("cmd", choices=("banding", "identity", "hardi")); ap.add_argument("--data"); ap.add_argument("--a", type=int, default=1)
     a = ap.parse_args()
     {"banding": banding, "identity": identity, "hardi": hardi}[a.cmd](a)
