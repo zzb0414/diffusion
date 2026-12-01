@@ -1,0 +1,8 @@
+('P005x', 15) 11 {'averaging': (11.0, 0.769, [0.51, 0.31, 0.18]), 'stage I (mean over input half)': (6.14, 0.611, [0.87, 0.08, 0.05])}
+('P005x', 15) 1 {'averaging': (1.0, 1.07, [0.51, 0.31, 0.18]), 'stage I (mean over input half)': (0.95, 0.517, [0.79, 0.17, 0.04])}
+('P007x', 18) 11 {'averaging': (11.0, 0.392, [0.41, 0.26, 0.33]), 'stage I (mean over input half)': (12.33, 0.327, [0.45, 0.26, 0.3])}
+('P007x', 18) 1 {'averaging': (1.0, 0.658, [0.41, 0.26, 0.33]), 'stage I (mean over input half)': (3.66, 0.411, [0.71, 0.22, 0.07])}
+ASL 15 9 {'averaging': (9.0, 0.137, [0.25, 0.25, 0.5]), 'stage I (mean over input half)': (13.14, 0.081, [0.4, 0.21, 0.39])}
+ASL 15 1 {'averaging': (1.0, 0.448, [0.25, 0.25, 0.5]), 'stage I (mean over input half)': (8.89, 0.251, [0.64, 0.18, 0.18])}
+ASL 19 9 {'averaging': (9.0, 0.121, [0.19, 0.28, 0.53]), 'stage I (mean over input half)': (12.03, 0.062, [0.39, 0.22, 0.39])}
+ASL 19 1 {'averaging': (1.0, 0.383, [0.19, 0.28, 0.53]), 'stage I (mean over input half)': (8.66, 0.238, [0.61, 0.19, 0.2])}
