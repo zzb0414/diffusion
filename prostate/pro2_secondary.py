@@ -162,6 +162,8 @@ def outputs(args):
             part = os.path.join(out, "parts", f"{scan}.npz")
             if os.path.exists(part) or n_sc % args.shards != args.shard:
                 continue
+            if args.until and args.until[0] <= time.localtime().tm_hour * 60 + time.localtime().tm_min < args.until[1]:
+                print("outside the night window: stopping before", scan, flush=True); return
             idx = [i for i, (d, s) in enumerate(meta) if d == scan]
             ex = scan[1:4]
             cfg = cf["configs"][m][str(a)][fold_of[ex]] if m not in ("REF", "AVG") else None
@@ -314,8 +316,12 @@ def main():
     o = sp.add_parser("outputs"); o.add_argument("--method", required=True); o.add_argument("--a", type=int, required=True)
     o.add_argument("--cpu", action="store_true")
     o.add_argument("--shard", type=int, default=0); o.add_argument("--shards", type=int, default=1)
+    o.add_argument("--until", default=None, help="HH:MM-HH:MM: do not start a new scan inside this (day) interval")
     sp.add_parser("report")
     args = ap.parse_args()
+    if getattr(args, "until", None):
+        h = [int(t[:2]) * 60 + int(t[3:]) for t in args.until.split("-")]
+        args.until = h
     if SMOKE and args.cmd == "outputs" and not os.path.exists(os.path.join(OUT, "configs.json")):
         smoke_configs()
     {"configs": configs, "outputs": outputs, "report": report2}[args.cmd](args)
