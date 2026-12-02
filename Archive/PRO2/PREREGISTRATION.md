@@ -131,3 +131,19 @@ code a running job reads is not changed.
   them, PRO1 candidates only; `runs/pro2/report_val_dry/`) passes: per-fold selection on all 12 validation exams with
   PRO1's exclusion set reproduces `runs/pro1/selection.json` exactly (42 method/seed/a entries), and every primary
   test runs end to end. No PRO2 score was read.
+
+## Amendment 2 (2026-12-02, before any PRO2 result exists): secondary-metric implementation details
+- **Code:** `prostate/pro2_secondary.py` (`configs`, `outputs`, `report`); smoke-tested on CPU (one scan, two slices
+  per method: REF, AVG, ours, PER, CDLNet, ancestral walk, DDM2; sharding and the DONE marker).
+- **Seed 101** for every learned method (one image per slice is needed; seeds are not averaged in image space).
+- **Configuration:** each exam uses its fold's selected configuration and dial r (as in the primary read-out); the walk
+  (ANC, ODE) uses ours' fold checkpoint and its own r, at a = 1 only (it is scored at a ∈ {1, 11}).
+- **Depths:** a = 1 and 6 for every method; at a = 11, ours, averaging and DDM2 as published (low sensitivity, labelled).
+- **Slices:** all pool slices; DDM2 every third slice of every pool exam (its PRO1 scoring pattern; ≈ 1/3 of the GPU
+  time); BM4D the central slice of every scan (72), CPU, 8 shards, nights only while the GPU is idle (user). KID always
+  against the references of the same slices.
+- **Identity structure** is computed on the output itself (no added noise); the union signal mask is taken over the
+  scan. Inception-v3 pool3 features with the FID weights (`pytorch-fid` 0.3.0), magnitude scaled per slice by the 99th
+  percentile of |ȳ_B| in the signal mask, clipped to [0, 1]. Images are not stored (features and correlations only).
+- **KID CI:** 200 bootstrap resamples of exams, 10 subsets each. Sanity: KID between the references of even- and
+  odd-numbered exams (≈ 0 expected).
