@@ -49,16 +49,22 @@ class SlabDSM(N2N_DSM):
 
     def _x0(self, x, sigma):
         out = self.net(x, self.level_coord(sigma))
+        if self.param == "direct":              # PRO2 AB-PARAM-D: plain regressor
+            return out
+        if self.param == "residual":            # PRO2 AB-PARAM-R: residual without sigma^2
+            return x[:, 2 * self.K:2 * self.K + 2] + out
         return x[:, 2 * self.K:2 * self.K + 2] + sigma.square().view(-1, 1, 1, 1) * out
 
 
-def build(sigma_min, K, device):
+def build(sigma_min, K, device, param="score"):
     net = UNet(in_ch=2 * (2 * K + 1), out_ch=2, base_out=CFG["NET_BASE"], emb_dim=CFG["NET_EMB"]).to(device)
-    return SlabDSM(K, L=CFG["L"], sigma_min=sigma_min, sigma_max=CFG["SIGMA_MAX"], backbone=net)
+    return SlabDSM(K, L=CFG["L"], sigma_min=sigma_min, sigma_max=CFG["SIGMA_MAX"], backbone=net, param=param)
 
 
-def loss_subm(model, xs, sy, p_raw, m_weight=None):
-    """xs (B, 2K+1, N, 2, H, W), sy (B,). Op order of ``loss_subset(m_dist="linear", m_weight=...)``."""
+def loss_subm(model, xs, sy, p_raw, m_weight=None, target_k=None):
+    """xs (B, 2K+1, N, 2, H, W), sy (B,). Op order of ``loss_subset(m_dist="linear", m_weight=...)``.
+    target_k (PRO2 AB-TARGET): target = mean of min(k, N - m) random complement repetitions (the next ranks of the
+    same random permutation, so no extra random numbers are drawn); None = the whole complement (default)."""
     B, S5, N, _, H, W = xs.shape
     dev = xs.device
     enss = xs.repeat_interleave(N, dim=0)                                       # (BN, S5, N, 2, H, W)
@@ -68,7 +74,12 @@ def loss_subm(model, xs, sy, p_raw, m_weight=None):
     rank = torch.rand(Kn, N, device=dev).argsort(1).argsort(1)
     inA = rank < m[:, None]
     wA = inA.to(enss.dtype) / m[:, None]
-    wB = (~inA).to(enss.dtype) / (N - m)[:, None]
+    if target_k is None:
+        wB = (~inA).to(enss.dtype) / (N - m)[:, None]
+    else:
+        kk = torch.clamp(N - m, max=int(target_k))
+        inB = (rank >= m[:, None]) & (rank < (m + kk)[:, None])
+        wB = inB.to(enss.dtype) / kk[:, None]
     X = (wA[:, None, :, None, None, None] * enss).sum(2).reshape(Kn, 2 * S5, H, W)
     T = (wB[:, :, None, None, None] * enss[:, model.K]).sum(1)
     s = sy.to(X.dtype).repeat_interleave(N) / m.to(X.dtype).sqrt()
@@ -80,8 +91,8 @@ def loss_subm(model, xs, sy, p_raw, m_weight=None):
     return F.mse_loss(x0, T)
 
 
-def loss_per(model, xs, sy, p_raw, m_weight=None):
-    assert m_weight is None, "m_weight applies to subm"
+def loss_per(model, xs, sy, p_raw, m_weight=None, target_k=None):
+    assert m_weight is None and target_k is None, "m_weight / target_k apply to subm"
     """xs (B, 2K+1, N, 2, H, W), sy (B,). Op order of ``loss_multireal`` (LOO target)."""
     B, S5, N, _, H, W = xs.shape
     X = xs.permute(0, 2, 1, 3, 4, 5).reshape(B * N, 2 * S5, H, W)
@@ -117,7 +128,7 @@ def train(args):
     nb = neighbours(meta, args.slab).to(device)
     nb_cpu = nb.cpu()
     sigma_min = float(sig.min()) / CFG["LADDER_DIV"][args.mode]
-    model = build(sigma_min, args.slab, device)
+    model = build(sigma_min, args.slab, device, args.param)
     opt = torch.optim.Adam(model.net.parameters(), lr=CFG["LR"])
     # PRO1: the prostate training set (3.3 GB) does not fit next to the model on an 8 GB GPU -> keep it in CPU memory
     # and move each batch (--data-on-cpu). Default unchanged: whole data on the device.
@@ -125,9 +136,9 @@ def train(args):
     ckpt_cfg = dict(net_type="N2N_DSM", noise_label="total", objective="slab_" + args.mode, mode=args.mode,
                     slab=args.slab, in_ch=2 * (2 * args.slab + 1), N=N, L=CFG["L"], sigma_min=sigma_min,
                     sigma_max=CFG["SIGMA_MAX"], base_out=CFG["NET_BASE"], emb_dim=CFG["NET_EMB"], loss="mse",
-                    p_raw=CFG["P_RAW"], param="score", m_dist="linear" if args.mode == "subm" else None,
+                    p_raw=CFG["P_RAW"], param=args.param, m_dist="linear" if args.mode == "subm" else None,
                     seed=args.seed, datasets=CFG["TRAIN_DATASETS"], fold=-1, held_out=[],
-                    m_weight=args.m_weight, aug=args.aug)
+                    m_weight=args.m_weight, aug=args.aug, target_k=args.target_k)
     json.dump(dict(cfg=CFG, ckpt_cfg=ckpt_cfg, held_out=[], train_slices=sorted({s for _, s in meta}),
                    datasets=CFG["TRAIN_DATASETS"], iters=CFG["ITERS"], train_units=[list(m) for m in meta]),
               open(os.path.join(RUN, "config.json"), "w"), indent=2)
@@ -142,7 +153,8 @@ def train(args):
         xs = xd[nb_cpu[poss.cpu()]].to(device) if args.data_on_cpu else xd[nb[poss]]
         if args.aug:                              # LEVER AUG: one random dihedral transform per slab (in-plane)
             xs = torch.stack([dihedral(v, int(rng_aug.integers(4)), bool(rng_aug.integers(2))) for v in xs])
-        loss = LOSS[args.mode](model, xs, sd[poss], CFG["P_RAW"], args.m_weight)
+        loss = (LOSS[args.mode](model, xs, sd[poss], CFG["P_RAW"], args.m_weight) if args.target_k is None else
+                LOSS[args.mode](model, xs, sd[poss], CFG["P_RAW"], args.m_weight, args.target_k))
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.net.parameters(), CFG["GRAD_CLIP"])
         opt.step()
@@ -166,8 +178,8 @@ def load(path, device):
     blob = torch.load(path, map_location=device, weights_only=False)
     c = blob["cfg"]
     K = c.get("slab", 0)
-    assert c.get("param", "score") == "score" and c["noise_label"] == "total"
-    m = build(c["sigma_min"], K, device)
+    assert c["noise_label"] == "total"
+    m = build(c["sigma_min"], K, device, c.get("param", "score"))
     m.net.load_state_dict(blob["state_dict"]); m.net.eval()
     return m, K
 
@@ -245,6 +257,8 @@ def main():
     t.add_argument("--p-raw", type=float, default=None, help="LEVER: probability of no added noise (default 0.5)")
     t.add_argument("--m-weight", default=None, choices=["precision"], help="LEVER PW (subm only)")
     t.add_argument("--aug", action="store_true", help="LEVER AUG: random in-plane dihedral transform")
+    t.add_argument("--param", default="score", choices=["score", "direct", "residual"], help="PRO2 AB-PARAM")
+    t.add_argument("--target-k", type=int, default=None, help="PRO2 AB-TARGET (subm): complement target of k repetitions")
     t.add_argument("--data-on-cpu", action="store_true", help="PRO1: keep the training data in CPU memory")
     t.add_argument("--datasets", type=parse_id, nargs="+", default=None, help="PRO1: training scans (default: 1 5)")
     e = sp.add_parser("eval")
