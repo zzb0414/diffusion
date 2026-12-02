@@ -1,0 +1,8 @@
+[12-01 11:12:11] queue start
+[12-01 11:12:11] START s1
+[12-01 12:04:17] DONE s1 in 52 min
+[12-01 12:04:18] START s3
+[12-02 00:13:06] DONE s3 in 728 min
+[12-02 00:13:07] START eval
+[12-02 00:15:48] DONE eval in 2 min
+[12-02 00:15:48] ALL_DONE

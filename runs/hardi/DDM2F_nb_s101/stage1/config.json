@@ -1,0 +1,38 @@
+{
+  "variant": "nb",
+  "size": 128,
+  "N": 150,
+  "datasets": [
+    "hardi150"
+  ],
+  "seed": 101,
+  "S1": {
+    "ITERS": 10000,
+    "BATCH": 32,
+    "LR": 0.0001,
+    "COS_TMAX": 100000,
+    "ETA_MIN": 1e-06,
+    "CKPT_EVERY": 2000
+  },
+  "NET": {
+    "inner_channel": 32,
+    "norm_groups": 32,
+    "channel_mults": [
+      1,
+      2,
+      4,
+      8,
+      8
+    ],
+    "res_blocks": 2,
+    "dropout": 0.0
+  },
+  "BS": {
+    "R": 2,
+    "SP": 6
+  },
+  "DATA": {
+    "CH": 1,
+    "SIZE": 128
+  }
+}
