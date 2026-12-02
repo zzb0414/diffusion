@@ -117,3 +117,17 @@ PRO2 result is read.
 ## Safety
 Outputs under `runs/pro2/` only; scripts refuse to overwrite; library changes additive with defaults bit-identical;
 code a running job reads is not changed.
+
+## Amendment 1 (2026-12-02, before any PRO2 result exists; queue A had scored only PRO1 checkpoints on test)
+- **DDM2 slices.** DDM2 (both rows) was scored in PRO1 Amendment 9 on every third slice of the 12 PRO1 validation exams
+  (`--every 3`) and on every slice of the 12 PRO1 test exams; scoring the rest would take ≈ 23 GPU hours. Every
+  comparison is therefore made on the slices **both** methods have scored (for DDM2: every third slice on 12 pool
+  exams, all slices on the other 12); ours enters on exactly those slices; the unit stays the exam. DDM2's dial r is
+  selected per fold on the slices it has. The same common-slice rule is applied to every comparison (it changes
+  nothing where both methods cover all slices).
+- **Walk comparisons** additionally exclude the slices whose n_eff is undefined in any walk output (at a ∈ {1, 11}),
+  for both sides of that comparison only.
+- **Report code** (`prostate/pro2.py select`, `report`): dry run on the PRO1 validation exams only (folds restricted to
+  them, PRO1 candidates only; `runs/pro2/report_val_dry/`) passes: per-fold selection on all 12 validation exams with
+  PRO1's exclusion set reproduces `runs/pro1/selection.json` exactly (42 method/seed/a entries), and every primary
+  test runs end to end. No PRO2 score was read.
