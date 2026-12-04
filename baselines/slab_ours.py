@@ -55,13 +55,26 @@ class SlabDSM(N2N_DSM):
             return x[:, 2 * self.K:2 * self.K + 2] + out
         return x[:, 2 * self.K:2 * self.K + 2] + sigma.square().view(-1, 1, 1, 1) * out
 
+    def _tweedie_total(self, X, sy, rng, p_raw, cap=None):
+        """LADDER CAP: as ``N2N_DSM._tweedie_total`` but the ladder top is the per-sample ``cap`` (the slice's
+        single-repetition sigma_hat) instead of sigma_max; same random draws. cap None: the parent (unchanged)."""
+        if cap is None:
+            return super()._tweedie_total(X, sy, rng, p_raw)
+        K = X.shape[0]
+        u = torch.rand(K, device=X.device, generator=rng)
+        u = torch.where(torch.rand(K, device=X.device, generator=rng) < p_raw, torch.zeros_like(u), u)
+        sigma = torch.exp(torch.log(sy) + u * torch.log(cap / sy))              # TOTAL noise in [sy, cap]
+        add = (sigma.square() - sy.square()).clamp_min(0.0).sqrt()
+        eps = torch.randn(X.shape, dtype=X.dtype, device=X.device, generator=rng)
+        return self._x0(X + add.view(-1, 1, 1, 1) * eps, sigma), sigma
+
 
 def build(sigma_min, K, device, param="score"):
     net = UNet(in_ch=2 * (2 * K + 1), out_ch=2, base_out=CFG["NET_BASE"], emb_dim=CFG["NET_EMB"]).to(device)
     return SlabDSM(K, L=CFG["L"], sigma_min=sigma_min, sigma_max=CFG["SIGMA_MAX"], backbone=net, param=param)
 
 
-def loss_subm(model, xs, sy, p_raw, m_weight=None, target_k=None):
+def loss_subm(model, xs, sy, p_raw, m_weight=None, target_k=None, ladder_cap=False):
     """xs (B, 2K+1, N, 2, H, W), sy (B,). Op order of ``loss_subset(m_dist="linear", m_weight=...)``.
     target_k (PRO2 AB-TARGET): target = mean of min(k, N - m) random complement repetitions (the next ranks of the
     same random permutation, so no extra random numbers are drawn); None = the whole complement (default)."""
@@ -83,7 +96,10 @@ def loss_subm(model, xs, sy, p_raw, m_weight=None, target_k=None):
     X = (wA[:, None, :, None, None, None] * enss).sum(2).reshape(Kn, 2 * S5, H, W)
     T = (wB[:, :, None, None, None] * enss[:, model.K]).sum(1)
     s = sy.to(X.dtype).repeat_interleave(N) / m.to(X.dtype).sqrt()
-    x0, _ = model._tweedie_total(X, s, None, p_raw)
+    if ladder_cap:                              # LADDER CAP: added noise only up to the single-repetition level
+        x0, _ = model._tweedie_total(X, s, None, p_raw, cap=sy.to(X.dtype).repeat_interleave(N))
+    else:
+        x0, _ = model._tweedie_total(X, s, None, p_raw)
     if m_weight == "precision":                 # LEVER PW: weight = target precision (N - m) / (N / 2)
         wp = (N - m).to(X.dtype) / (N / 2.0)
         return (wp * (x0 - T).square().mean(dim=(1, 2, 3))).mean()
@@ -138,7 +154,7 @@ def train(args):
                     sigma_max=CFG["SIGMA_MAX"], base_out=CFG["NET_BASE"], emb_dim=CFG["NET_EMB"], loss="mse",
                     p_raw=CFG["P_RAW"], param=args.param, m_dist="linear" if args.mode == "subm" else None,
                     seed=args.seed, datasets=CFG["TRAIN_DATASETS"], fold=-1, held_out=[],
-                    m_weight=args.m_weight, aug=args.aug, target_k=args.target_k)
+                    m_weight=args.m_weight, aug=args.aug, target_k=args.target_k, ladder_cap=args.ladder_cap)
     json.dump(dict(cfg=CFG, ckpt_cfg=ckpt_cfg, held_out=[], train_slices=sorted({s for _, s in meta}),
                    datasets=CFG["TRAIN_DATASETS"], iters=CFG["ITERS"], train_units=[list(m) for m in meta]),
               open(os.path.join(RUN, "config.json"), "w"), indent=2)
@@ -153,8 +169,11 @@ def train(args):
         xs = xd[nb_cpu[poss.cpu()]].to(device) if args.data_on_cpu else xd[nb[poss]]
         if args.aug:                              # LEVER AUG: one random dihedral transform per slab (in-plane)
             xs = torch.stack([dihedral(v, int(rng_aug.integers(4)), bool(rng_aug.integers(2))) for v in xs])
-        loss = (LOSS[args.mode](model, xs, sd[poss], CFG["P_RAW"], args.m_weight) if args.target_k is None else
-                LOSS[args.mode](model, xs, sd[poss], CFG["P_RAW"], args.m_weight, args.target_k))
+        if args.ladder_cap:
+            loss = loss_subm(model, xs, sd[poss], CFG["P_RAW"], args.m_weight, args.target_k, ladder_cap=True)
+        else:
+            loss = (LOSS[args.mode](model, xs, sd[poss], CFG["P_RAW"], args.m_weight) if args.target_k is None else
+                    LOSS[args.mode](model, xs, sd[poss], CFG["P_RAW"], args.m_weight, args.target_k))
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.net.parameters(), CFG["GRAD_CLIP"])
         opt.step()
@@ -259,6 +278,8 @@ def main():
     t.add_argument("--aug", action="store_true", help="LEVER AUG: random in-plane dihedral transform")
     t.add_argument("--param", default="score", choices=["score", "direct", "residual"], help="PRO2 AB-PARAM")
     t.add_argument("--target-k", type=int, default=None, help="PRO2 AB-TARGET (subm): complement target of k repetitions")
+    t.add_argument("--ladder-cap", action="store_true",
+                   help="LADDER CAP (subm): ladder top = the slice's sigma_hat instead of sigma_max")
     t.add_argument("--data-on-cpu", action="store_true", help="PRO1: keep the training data in CPU memory")
     t.add_argument("--datasets", type=parse_id, nargs="+", default=None, help="PRO1: training scans (default: 1 5)")
     e = sp.add_parser("eval")
