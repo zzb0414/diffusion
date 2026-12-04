@@ -27,10 +27,16 @@ while read s c; do
   done
 done < $R/walk_plan.txt
 step configs "test -f $S/configs.json" "$PY prostate/pro2_secondary.py configs"
-for ma in "REF 1" "REF 6" "REF 11" "AVG 1" "AVG 6" "AVG 11" "OURS 1" "OURS 6" "OURS 11" "PER 1" "PER 6" \
+for ma in "REF 1" "REF 6" "REF 11" "AVG 1" "AVG 6" "OURS 1" "OURS 6" "PER 1" "PER 6" \
           "CDL_SHUF 1" "CDL_SHUF 6" "OURS_UNI 1" "OURS_UNI 6" "OURS_PD 1" "OURS_PD 6" "OURS_PR 1" "OURS_PR 6" \
-          "OURS_NL 1" "OURS_NL 6" "OURS_TK1 1" "OURS_TK1 6" "OURS_ANC 1" "OURS_ODE 1" "DDM2F 1" "DDM2F 11"; do
+          "OURS_NL 1" "OURS_NL 6" "OURS_TK1 1" "OURS_TK1 6" "OURS_ANC 1" "OURS_ODE 1" "DDM2F 1"; do
   set -- $ma
   step sec_$1_a$2 "test -f $S/$1_a$2/DONE" "$PY prostate/pro2_secondary.py outputs --method $1 --a $2"
 done
+# a = 11 (N - a = 1): noise matching per PRO2 Amendment 3; runs only once the amendment is committed (a11_go marker)
+if [ -f $R/a11_go ]; then
+  for m in AVG OURS DDM2F; do step sec_${m}_a11 "test -f $S/${m}_a11/DONE" "$PY prostate/pro2_secondary.py outputs --method $m --a 11"; done
+else
+  log "a = 11 secondary outputs (AVG, OURS, DDM2F) deferred: Amendment 3 pending"
+fi
 log "ALL_DONE (GPU part); BM4D secondary outputs run in queue C at night"

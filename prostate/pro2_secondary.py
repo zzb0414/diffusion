@@ -72,6 +72,9 @@ def struct(z):
 def matched_noise(ens, B, rng):
     """noise with the covariance of the reference ybar_B: Rademacher combination of the B deviations (own colour)."""
     nb = len(B)
+    if nb == 1:   # a = N - 1 (PRO2 Amendment 3): B's deviation from the all-repetition mean, scaled to covariance Sigma
+        n = ens.shape[0]
+        return rng.choice([-1.0, 1.0]) * (ens[B[0]] - ens.mean(0)) * np.sqrt(n / (n - 1))
     dev = ens[B] - ens[B].mean(0)
     sgn = rng.choice([-1.0, 1.0], size=nb)
     return (sgn[:, None, None, None] * dev).sum(0) / nb * np.sqrt(nb / (nb - 1))

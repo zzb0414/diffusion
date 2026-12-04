@@ -147,3 +147,14 @@ code a running job reads is not changed.
   percentile of |ȳ_B| in the signal mask, clipped to [0, 1]. Images are not stored (features and correlations only).
 - **KID CI:** 200 bootstrap resamples of exams, 10 subsets each. Sanity: KID between the references of even- and
   odd-numbered exams (≈ 0 expected).
+
+## Amendment 3 (2026-12-04, before any secondary metric is read): noise matching at a = 11
+- **Problem:** at a = 11 the B half is one repetition (N − a = 1), so the matched-noise formula of the secondary metrics
+  (factor √((N − a)/(N − a − 1))) is undefined; queue B stopped at `sec_AVG_a11` (ZeroDivisionError). No KID or identity
+  number had been computed or read.
+- **Rule (user, 2026-12-04):** for N − a = 1, n = s · (y_b − ȳ_all) · √(N/(N − 1)), with y_b the single B repetition, ȳ_all
+  the mean of all N repetitions and s = ±1 (Rademacher, seed fixed per slice). Its covariance is Σ for independent
+  repetitions (checked on synthetic white noise: same variance as the a = 6 formula), in the data's own colour. It
+  overlaps the A half with weight 1/N; the a = 11 rows stay labelled low-sensitivity. a ≤ N − 2 is unchanged.
+- **Scope:** averaging, ours and DDM2 as published at a = 11; run last in queue B (marker `runs/pro2/a11_go`, set after
+  this amendment is committed). Code: `matched_noise` in `prostate/pro2_secondary.py`; smoke-tested on CPU (AVG, ours).
