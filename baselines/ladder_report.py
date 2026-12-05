@@ -34,7 +34,7 @@ def asl(test, arm, it=3000):
 
 
 def log_mean(ds):
-    lg = [np.log(d.where(d > 0)) for d in ds]
+    lg = [np.log(d.where((d > 0) & np.isfinite(d))) for d in ds]   # undefined: <= 0, NaN or inf (as PRO2)
     return sum(lg) / len(lg)                                   # NaN if any seed undefined
 
 
