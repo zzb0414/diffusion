@@ -162,6 +162,7 @@ def train(args):
         f"ladder {sigma_min:.4f}..{CFG['SIGMA_MAX']} device={device}")
     with open(os.path.join(RUN, "train.csv"), "w", newline="") as f:
         csv.writer(f).writerow(["iter", "train_loss_avg50", "sec"])
+    assert not args.ladder_cap or args.mode == "subm",         "--ladder-cap applies to subm (per: inputs are at sigma_hat, so the cap means no added noise: use --p-raw 1)"
     recent, t0 = [], time.time()
     for it in range(1, CFG["ITERS"] + 1):
         poss = torch.randint(0, S, (CFG["BATCH"],), device=device)
@@ -169,8 +170,8 @@ def train(args):
         xs = xd[nb_cpu[poss.cpu()]].to(device) if args.data_on_cpu else xd[nb[poss]]
         if args.aug:                              # LEVER AUG: one random dihedral transform per slab (in-plane)
             xs = torch.stack([dihedral(v, int(rng_aug.integers(4)), bool(rng_aug.integers(2))) for v in xs])
-        if args.ladder_cap:
-            loss = loss_subm(model, xs, sd[poss], CFG["P_RAW"], args.m_weight, args.target_k, ladder_cap=True)
+        if args.ladder_cap:                      # LOSS["subm"]: slab_ours_mdist may replace it (uniform m)
+            loss = LOSS["subm"](model, xs, sd[poss], CFG["P_RAW"], args.m_weight, args.target_k, ladder_cap=True)
         else:
             loss = (LOSS[args.mode](model, xs, sd[poss], CFG["P_RAW"], args.m_weight) if args.target_k is None else
                     LOSS[args.mode](model, xs, sd[poss], CFG["P_RAW"], args.m_weight, args.target_k))

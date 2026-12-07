@@ -272,6 +272,7 @@ METHODS2 = ["AVG", "OURS", "PER", "CDL_SHUF", "BM4D", "DDM2F", "OURS_UNI", "OURS
             "OURS_ANC", "OURS_ODE"]
 
 
+DOC2 = os.path.join(REPO, "docs", "experiments", "28_PRO2_PROSTATE_CV_ABLATIONS.md")   # PRO3 overrides
 HEAD2_CAP = "## RUN — PRO2 Amendment 4: secondary metrics with the capped ladder (OURS_CAP)"
 
 
@@ -329,7 +330,7 @@ def report2(args):
     json.dump(summ, open(os.path.join(out, "summary.json"), "w", encoding="utf-8"), indent=1)
     open(os.path.join(out, "report.md"), "w", encoding="utf-8").write(text)
     if not SMOKE:
-        doc = os.path.join(REPO, "docs", "experiments", "28_PRO2_PROSTATE_CV_ABLATIONS.md")
+        doc = DOC2
         if not os.path.exists(doc) or (HEAD2_CAP if cap else HEAD2) not in open(doc, encoding="utf-8").read():
             with open(doc, "a", encoding="utf-8") as f:
                 f.write("\n---\n\n" + text)

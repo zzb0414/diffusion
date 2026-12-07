@@ -17,9 +17,9 @@ import slab_ours as SO                                       # noqa: E402  (chdi
 
 
 def make_loss(dist):
-    def loss(model, xs, sy, p_raw, m_weight=None):
-        """slab_ours.loss_subm with p(m) proportional to m ('linear') or constant ('uniform')."""
-        assert m_weight is None, m_weight
+    def loss(model, xs, sy, p_raw, m_weight=None, target_k=None, ladder_cap=False):
+        """slab_ours.loss_subm with p(m) proportional to m ('linear') or constant ('uniform'); ladder_cap as there."""
+        assert m_weight is None and target_k is None, (m_weight, target_k)
         B, S5, N, _, H, W = xs.shape
         dev = xs.device
         enss = xs.repeat_interleave(N, dim=0)
@@ -35,7 +35,10 @@ def make_loss(dist):
         X = (wA[:, None, :, None, None, None] * enss).sum(2).reshape(Kn, 2 * S5, H, W)
         T = (wB[:, :, None, None, None] * enss[:, model.K]).sum(1)
         s = sy.to(X.dtype).repeat_interleave(N) / m.to(X.dtype).sqrt()
-        x0, _ = model._tweedie_total(X, s, None, p_raw)
+        if ladder_cap:                          # PRO3: added noise only up to the single-repetition level
+            x0, _ = model._tweedie_total(X, s, None, p_raw, cap=sy.to(X.dtype).repeat_interleave(N))
+        else:
+            x0, _ = model._tweedie_total(X, s, None, p_raw)
         return F.mse_loss(x0, T)
     return loss
 
@@ -48,6 +51,10 @@ def verify():
     torch.manual_seed(1); a = SO.loss_subm(model, xs, sy, 0.5).item()
     torch.manual_seed(1); b = make_loss("linear")(model, xs, sy, 0.5).item()
     assert a == b, (a, b)
+    torch.manual_seed(2); a2 = SO.loss_subm(model, xs, sy, 0.5, ladder_cap=True).item()
+    torch.manual_seed(2); b2 = make_loss("linear")(model, xs, sy, 0.5, ladder_cap=True).item()
+    assert a2 == b2, (a2, b2)
+    print(f"VERIFY OK: capped linear copy == slab_ours.loss_subm(ladder_cap=True) ({a2:.10g})")
     pm = torch.ones(11, dtype=torch.float64)
     m = torch.multinomial(pm / pm.sum(), 110000, replacement=True) + 1
     frac1 = float((m == 1).double().mean())
