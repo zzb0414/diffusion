@@ -1,0 +1,136 @@
+{
+ "primary": {
+  "ours (capped) / BM4D + dial, a = 1 (BM4D slices)": {
+   "estimate": 1.3868066251892084,
+   "ci_lo": 1.3221500798457069,
+   "ci_hi": 1.455635351231049,
+   "wins": 24,
+   "n": 24,
+   "p": 1.1920928955078125e-07,
+   "p_holm": 7.152557373046875e-07
+  },
+  "ours (capped) / BM4D + dial, a = 11 (BM4D slices)": {
+   "estimate": 1.2032547542388135,
+   "ci_lo": 1.126643399755939,
+   "ci_hi": 1.280695315015161,
+   "wins": 22,
+   "n": 24,
+   "p": 0.00020515918731689453,
+   "p_holm": 0.00020515918731689453
+  },
+  "ours (capped) / Rep2Rep-Shuffle + CDLNet + dial, a = 1": {
+   "estimate": 1.3025887128892795,
+   "ci_lo": 1.2692944223850078,
+   "ci_hi": 1.3419119438511076,
+   "wins": 24,
+   "n": 24,
+   "p": 1.1920928955078125e-07,
+   "p_holm": 7.152557373046875e-07
+  },
+  "ours (capped) / Rep2Rep-Shuffle + CDLNet + dial, a = 11": {
+   "estimate": 1.1323205906347,
+   "ci_lo": 1.1011917680871384,
+   "ci_hi": 1.1657867300571934,
+   "wins": 24,
+   "n": 24,
+   "p": 1.1920928955078125e-07,
+   "p_holm": 7.152557373046875e-07
+  },
+  "ours (capped) / DDM2 (a = 1: our single-image adaptation; a = 11: as published) + dial, a = 1": {
+   "estimate": 4.018947559570567,
+   "ci_lo": 3.731815804090417,
+   "ci_hi": 4.312382102495749,
+   "wins": 24,
+   "n": 24,
+   "p": 1.1920928955078125e-07,
+   "p_holm": 7.152557373046875e-07
+  },
+  "ours (capped) / DDM2 (a = 1: our single-image adaptation; a = 11: as published) + dial, a = 11": {
+   "estimate": 1.961180090785198,
+   "ci_lo": 1.870058505664556,
+   "ci_hi": 2.062428296175698,
+   "wins": 24,
+   "n": 24,
+   "p": 1.1920928955078125e-07,
+   "p_holm": 7.152557373046875e-07
+  }
+ },
+ "descriptive": {
+  "ours (capped) / ours (uncapped ladder) + dial, a = 1": {
+   "estimate": 1.0680526986891106,
+   "ci_lo": 1.0591472406446554,
+   "ci_hi": 1.077663736189387,
+   "wins": 24,
+   "n": 24,
+   "p": 1.1920928955078125e-07
+  },
+  "ours (capped) / ours (uncapped ladder) + dial, a = 11": {
+   "estimate": 1.1011259229814732,
+   "ci_lo": 1.093342382519129,
+   "ci_hi": 1.1090509449346828,
+   "wins": 24,
+   "n": 24,
+   "p": 1.1920928955078125e-07
+  },
+  "ours (uncapped) / Rep2Rep-Shuffle + CDLNet + dial, a = 1 (first report's primary, this exclusion set)": {
+   "estimate": 1.219592174139001,
+   "ci_lo": 1.196276765823853,
+   "ci_hi": 1.2468027562970796,
+   "wins": 24,
+   "n": 24,
+   "p": 1.1920928955078125e-07
+  },
+  "ours (uncapped) / Rep2Rep-Shuffle + CDLNet + dial, a = 11 (first report's primary, this exclusion set)": {
+   "estimate": 1.0283297913546185,
+   "ci_lo": 0.9974987311864673,
+   "ci_hi": 1.060750886530065,
+   "wins": 14,
+   "n": 24,
+   "p": 0.27681541442871094
+  }
+ },
+ "absolute": {
+  "OURS_CAP_dial_a1": 7.723938194321513,
+  "OURS_CAP_dial_a2": 11.041689512932892,
+  "OURS_CAP_dial_a3": 13.643204416789777,
+  "OURS_CAP_dial_a6": 19.772763602189876,
+  "OURS_CAP_dial_a9": 25.73387811185202,
+  "OURS_CAP_dial_a11": 27.32741469472506,
+  "OURS_CAP_pub_a1": 7.723938194321513,
+  "OURS_CAP_pub_a2": 11.041689512932892,
+  "OURS_CAP_pub_a3": 13.643204416789777,
+  "OURS_CAP_pub_a6": 19.772763602189876,
+  "OURS_CAP_pub_a9": 25.73387811185202,
+  "OURS_CAP_pub_a11": 27.32741469472506,
+  "OURS_dial_a1": 7.231795026407963,
+  "OURS_dial_a2": 10.46329078151654,
+  "OURS_dial_a3": 12.885849954692452,
+  "OURS_dial_a6": 18.303454519531545,
+  "OURS_dial_a9": 23.313667655966064,
+  "OURS_dial_a11": 24.81770170366324,
+  "AVG_None_a1": 1.0,
+  "AVG_None_a2": 2.0074135422939414,
+  "AVG_None_a3": 3.013234173436557,
+  "AVG_None_a6": 6.00449517355453,
+  "AVG_None_a9": 9.172701077990501,
+  "AVG_None_a11": 10.999999999999996,
+  "CDL_SHUF_dial_a1": 5.929683036473579,
+  "CDL_SHUF_dial_a2": 9.23195189622135,
+  "CDL_SHUF_dial_a3": 11.705094774645115,
+  "CDL_SHUF_dial_a6": 17.138933899346597,
+  "CDL_SHUF_dial_a9": 22.376536013453613,
+  "CDL_SHUF_dial_a11": 24.13399078030298,
+  "DDM2F_dial_a1": 1.923675374372251,
+  "DDM2F_dial_a2": null,
+  "DDM2F_dial_a3": null,
+  "DDM2F_dial_a6": null,
+  "DDM2F_dial_a9": null,
+  "DDM2F_dial_a11": 13.928913510968828,
+  "OURS_NL_dial_a1": 7.6612606709223545,
+  "OURS_NL_dial_a2": 11.154100674513014,
+  "OURS_NL_dial_a3": 13.878210895044855,
+  "OURS_NL_dial_a6": 20.2944191213761,
+  "OURS_NL_dial_a9": 26.6137155903523,
+  "OURS_NL_dial_a11": 28.212543842901102
+ }
+}
