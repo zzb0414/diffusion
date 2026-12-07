@@ -6,6 +6,8 @@
            (--eta 1: ancestral = one posterior sample; --eta 0: deterministic ODE walk), a in {1, 11}
   select   per fold: configuration (checkpoint / BM4D p) and dial r maximizing the mean log n_eff over the 18 other pool
            exams (PRO1 rule, `pro1_select` functions); writes runs/pro2/selection.json (refuses to overwrite)
+  select --cap / report --cap   PRO2 Amendment 4: the same protocol with ours := the capped ladder (LADDER T-CAP runs,
+           scores in runs/ladder/scores/); outputs in runs/pro2/cap/ (the original selection and report are untouched)
   smoke    tiny checks of the walk decoder (eta 0 with 0 steps reproduces the Tweedie scores exactly)
 
 Scores: runs/pro2/scores/<group>/<RUN>_it<NNNN>/neff.csv (new), falling back to runs/pro1/scores/<group>/ (existing).
@@ -24,6 +26,8 @@ import base3                                                 # noqa: E402
 from _data import prostate_ids, PROSTATE_DIR                 # noqa: E402
 
 R1, R2 = os.path.join(REPO, "runs", "pro1"), os.path.join(REPO, "runs", "pro2")
+RL, RC = os.path.join(REPO, "runs", "ladder"), os.path.join(REPO, "runs", "pro2", "cap")   # Amendment 4
+CAP_SRC = {"OURS_CAP": "TCAP_CAP"}                           # method -> run-name prefix under runs/ladder/scores
 N, WALK_A, STEPS = 12, (1, 11), 20
 SEEDS, ITERS, LAST = (101, 102), (500, 1000, 1500, 2000, 2500, 3000), 3000
 
@@ -132,6 +136,10 @@ col = lambda r: f"neff_r{r:.4f}"
 
 
 def spath(group, name):
+    for m, src in CAP_SRC.items():
+        if name.startswith(m + "_s"):
+            f = os.path.join(RL, "scores", group, src + name[len(m):], "neff.csv")
+            return f if os.path.exists(f) else None
     for base in (R2, R1):
         f = os.path.join(base, "scores", group, name, "neff.csv")
         if os.path.exists(f):
@@ -147,11 +155,11 @@ def read(files):
     return d.set_index(["a", "scan", "slice"]).sort_index()
 
 
-def load_all(groups=("val", "test"), walk=True):
+def load_all(groups=("val", "test"), walk=True, cap=False):
     """{(method, seed): {config: frame}} for every candidate with a score file in every group (missing -> skipped and
     listed). DDM2F: seed 101, config = the pre-registered a (frame holds that a only). BM4D: seed 0, config = p."""
     D, missing = {}, []
-    for m in LEARNED + (WALKS if walk else []):
+    for m in LEARNED + (list(CAP_SRC) if cap else []) + (WALKS if walk else []):
         for s in SEEDS:
             for it in ITERS:
                 fs = [spath(g, f"{m}_s{s}_it{it:04d}") for g in groups]
@@ -225,10 +233,10 @@ def select_on(D, exams, excl, last_of=lambda m: LAST):
 
 
 def select(args):
-    f = os.path.join(R2, "selection.json")
+    f = os.path.join(RC if args.cap else R2, "selection.json")
     assert not os.path.exists(f), "refusing to overwrite " + f
     fo = json.load(open(os.path.join(R2, "folds.json"), encoding="utf-8"))
-    D, missing = load_all(walk=False)
+    D, missing = load_all(walk=False, cap=args.cap)
     assert not missing, "missing score files: " + ", ".join(missing)
     excl = undefined_set(D)
     out = {"_meta": dict(written=time.strftime("%Y-%m-%d %H:%M"), rule="per fold: max mean log n_eff (signal) over the "
@@ -236,7 +244,11 @@ def select(args):
                          excluded={str(a): sorted(map(list, k)) for a, k in sorted(excl.items())})}
     for k, test in fo["folds"].items():
         out[k] = select_on(D, [e for e in fo["pool"] if e not in test], excl)
+    os.makedirs(os.path.dirname(f), exist_ok=True)
     json.dump(out, open(f, "w", encoding="utf-8"), indent=1)
+    if args.cap:
+        print("selection written:", f, "; excluded slices per a:", {a: len(v) for a, v in sorted(excl.items())})
+        return
     need = sorted({(s, out[k][f"OURS_s{s}"]["dial"][str(a)]["config"]) for k in fo["folds"] for s in SEEDS for a in WALK_A})
     open(os.path.join(R2, "walk_plan.txt"), "w").write("\n".join(f"{s} {c}" for s, c in need) + "\n")
     print("selection written; walk plan (seed, checkpoint):", need)
@@ -341,11 +353,15 @@ NAMES = {"OURS": "Ours", "AVG": "Averaging", "BM4D": "BM4D", "CDL_SHUF": "Rep2Re
          "DDM2F": "DDM2 (a = 1: our single-image adaptation; a = 11: as published)", "OURS_PD": "direct regressor",
          "OURS_PR": "residual (no σ²)", "OURS_ANC": "ancestral sampling walk", "OURS_ODE": "ODE walk",
          "OURS_NL": "no noise ladder", "OURS_TK1": "target from 1 repetition", "OURS_UNI": "uniform m",
-         "OURS_LC05": "5 training exams", "OURS_LC10": "10 training exams", "OURS_LC20": "20 training exams"}
+         "OURS_LC05": "5 training exams", "OURS_LC10": "10 training exams", "OURS_LC20": "20 training exams",
+         "OURS_CAP": "ours (capped ladder)"}
+HEAD_CAP = "## RUN — PRO2 Amendment 4: main table with ours := capped ladder (24 exams)"
 
 
 def report(args):
     import pandas as pd
+    if args.cap:
+        return report_cap(args)
     dry = args.dry
     fo = json.load(open(os.path.join(R2, "folds.json"), encoding="utf-8"))
     out = os.path.join(R2, "report_val_dry" if dry else "report")
@@ -454,6 +470,83 @@ def report(args):
         print("logged")
 
 
+def report_cap(args):
+    """Amendment 4: primary family (Holm over 6) with ours := OURS_CAP; capped / uncapped ladder (descriptive);
+    absolute n_eff with both. Pooled exclusion over every candidate incl. OURS_CAP (from runs/pro2/cap/selection.json)."""
+    fo = json.load(open(os.path.join(R2, "folds.json"), encoding="utf-8"))
+    out = os.path.join(RC, "report")
+    assert not os.path.exists(os.path.join(out, "summary.json")), "refusing to overwrite " + out
+    D, missing = load_all(cap=True)
+    assert not missing, missing
+    s2 = json.load(open(os.path.join(RC, "selection.json"), encoding="utf-8"))
+    folds = fo["folds"]; sel = {k: s2[k] for k in folds}
+    excl = {int(a): set(map(tuple, v)) for a, v in s2["_meta"]["excluded"].items()}
+    assert undefined_set({k: v for k, v in D.items() if k[0] not in WALKS}) == excl, "exclusion set changed"
+    e0 = json.load(open(os.path.join(R2, "selection.json"), encoding="utf-8"))["_meta"]["excluded"]
+    cv = CV(D, sel, folds, excl)
+    rng = np.random.default_rng(0)
+    US = ("OURS_CAP", "dial")
+    verdict = lambda v, ph: "WIN" if v["estimate"] > 1 and ph < 0.05 else ("LOSS" if ph < 0.05 else "tie")
+    fmt = lambda k, v, ph=None: (f"- {k}: {v['estimate']:.3f}× (90% CI {v['ci_lo']:.3f}–{v['ci_hi']:.3f}; first better in "
+                                 f"{v['wins']}/{v['n']} exams), p = {v['p']:.2g}"
+                                 + (f", Holm {ph:.2g}" if ph is not None else ""))
+    prim = {}
+    for b, which in (("BM4D", "bm"), ("CDL_SHUF", "all"), ("DDM2F", "all")):
+        for a in (1, 11):
+            prim[f"ours (capped) / {NAMES[b]} + dial, a = {a}" + (" (BM4D slices)" if which == "bm" else "")] = \
+                cv.ratio(US, (b, "dial"), a, which, rng)
+    holm(prim)
+    desc = {}
+    for a in (1, 11):
+        desc[f"ours (capped) / ours (uncapped ladder) + dial, a = {a}"] = cv.ratio(US, ("OURS", "dial"), a, "all", rng)
+    for a in (1, 11):
+        desc[f"ours (uncapped) / {NAMES['CDL_SHUF']} + dial, a = {a} (first report's primary, this exclusion set)"] = \
+            cv.ratio(("OURS", "dial"), ("CDL_SHUF", "dial"), a, "all", rng)
+    L = [HEAD_CAP, "", "PRO2 Amendment 4 (`Archive/PRO2/PREREGISTRATION.md`): LADDER (doc 29) adopted the capped ladder, so "
+         "the PRO2 main table is re-run with ours := the capped-ladder runs (LADDER T-CAP, seeds 101/102, same training "
+         "set and flags otherwise). Same protocol as the first report: 4 folds, per-fold selection of checkpoint and dial "
+         "r on the other pool exams, unit = exam, Wilcoxon, 90% bootstrap CI. Undefined n_eff pooled over every candidate "
+         "including the capped runs. Ablations keep the uncapped ladder as their reference (first report). Generated by "
+         "`prostate/pro2.py report --cap`.", "", "| a | excluded slices | in the first report |", "|---:|---:|---:|"]
+    for a in sorted(set(excl) | {int(k) for k in e0}):
+        L.append(f"| {a} | {len(excl.get(a, ()))} of {len(cv.exam)} | {len(e0.get(str(a), []))} |")
+    L += ["", "**PRIMARY (Holm over 6):**", ""] + [fmt(k, v, v["p_holm"]) + f" → **{verdict(v, v['p_holm'])}**"
+                                                  for k, v in prim.items()]
+    L += ["", "**Descriptive:**", ""] + [fmt(k, v) for k, v in desc.items()]
+    absd = {}
+    L += ["", "Absolute n_eff, all slices (geometric mean over exams):", "",
+          "| method | " + " | ".join(f"a = {a}" for a in (1, 2, 3, 6, 9, 11)) + " |", "|---|" + "---:|" * 6]
+    for m, var in (("OURS_CAP", "dial"), ("OURS_CAP", "pub"), ("OURS", "dial"), ("AVG", None), ("CDL_SHUF", "dial"),
+                   ("DDM2F", "dial"), ("OURS_NL", "dial")):
+        row = []
+        for a in (1, 2, 3, 6, 9, 11):
+            v = cv.absn(m, var, a) if cv.has(m, a) else None
+            absd[f"{m}_{var}_a{a}"] = v
+            row.append("—" if v is None else f"{v:.2f}")
+        nm = NAMES[m] if m != "OURS" else "ours (uncapped ladder)"
+        suf = " pub." if var == "pub" else (" + dial" if var == "dial" and m not in ("OURS", "OURS_CAP") else "")
+        L.append(f"| {nm}{suf} | " + " | ".join(row) + " |")
+    L += ["", "Absolute n_eff, BM4D central slices:", "",
+          "| method | " + " | ".join(f"a = {a}" for a in (1, 2, 3, 6, 9, 11)) + " |", "|---|" + "---:|" * 6]
+    for m, var in (("OURS_CAP", "dial"), ("BM4D", "dial"), ("BM4D", "pub"), ("AVG", None)):
+        L.append(f"| {NAMES[m]}{' pub.' if var == 'pub' else ''} | "
+                 + " | ".join(f"{cv.absn(m, var, a, 'bm'):.2f}" for a in (1, 2, 3, 6, 9, 11)) + " |")
+    L += ["", "Selected configuration per fold (capped, seed 101): " + "; ".join(
+        f"fold {k}: " + ", ".join(f"a={a} it{cv.sel[k]['OURS_CAP_s101']['dial'][str(a)]['config']} "
+                                  f"r={cv.sel[k]['OURS_CAP_s101']['dial'][str(a)]['r']:.2f}" for a in (1, 11))
+        for k in folds)]
+    text = "\n".join(L) + "\n"
+    print(text)
+    os.makedirs(out, exist_ok=True)
+    json.dump(dict(primary=prim, descriptive=desc, absolute=absd),
+              open(os.path.join(out, "summary.json"), "w", encoding="utf-8"), indent=1)
+    open(os.path.join(out, "report.md"), "w", encoding="utf-8").write(text)
+    if HEAD_CAP not in open(DOC, encoding="utf-8").read():
+        with open(DOC, "a", encoding="utf-8") as f:
+            f.write("\n---\n\n" + text)
+        print("logged")
+
+
 def smoke(_):
     """walk decoder with 0 steps (eta 0) = one-shot Tweedie: must reproduce base3.model_decoder scores exactly."""
     device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -486,8 +579,8 @@ def main():
     w.add_argument("--group", required=True, choices=["val", "test"]); w.add_argument("--out", required=True)
     w.add_argument("--eta", type=float, required=True); w.add_argument("--steps", type=int, default=STEPS)
     w.add_argument("--central", type=int, default=0); w.add_argument("--limit", type=int, default=0)
-    sp.add_parser("select")
-    rp = sp.add_parser("report"); rp.add_argument("--dry", action="store_true")
+    sp.add_parser("select").add_argument("--cap", action="store_true")
+    rp = sp.add_parser("report"); rp.add_argument("--dry", action="store_true"); rp.add_argument("--cap", action="store_true")
     args = ap.parse_args()
     {"folds": folds, "walk": walk, "smoke": smoke, "select": select, "report": report}[args.cmd](args)
 

@@ -158,3 +158,29 @@ code a running job reads is not changed.
   overlaps the A half with weight 1/N; the a = 11 rows stay labelled low-sensitivity. a ≤ N − 2 is unchanged.
 - **Scope:** averaging, ours and DDM2 as published at a = 11; run last in queue B (marker `runs/pro2/a11_go`, set after
   this amendment is committed). Code: `matched_noise` in `prostate/pro2_secondary.py`; smoke-tested on CPU (AVG, ours).
+
+## Amendment 4 (2026-12-07, before any PRO2 number with the capped ladder is computed): ours := capped ladder
+- **Trigger:** LADDER (`Archive/LADDER/PREREGISTRATION.md`, doc 29) met its adoption rule for the capped ladder (CAP:
+  added noise only up to each slice's single-repetition level σ̂). Its decision rules make the PRO2 main table due for a
+  re-run with the new arm under this protocol; the user approved the re-run (2026-12-07). T-CAP scored every checkpoint
+  (500–3000, seeds 101 / 102, PRO1 training set, flags as ours plus `--ladder-cap`) on the 24 pool exams for this.
+- **What is re-run:** per-fold selection (checkpoint × dial r, same rule) with the capped runs as a new candidate
+  (`OURS_CAP`), and the primary family with ours := OURS_CAP: vs BM4D (BM4D slices), Rep2Rep-Shuffle + CDLNet and DDM2,
+  each at a = 1 and 11, Holm over 6, same tests, units, CI and verdict rule. The pooled undefined-n_eff exclusion is
+  recomputed over every candidate including OURS_CAP (counts reported next to the first report's).
+- **Descriptive:** capped / uncapped ladder at a = 1 and 11 under cross-validated selection (LADDER P5 / P6 tested it at
+  a fixed configuration); the first report's ours / CDLNet ratio on the new exclusion set; absolute n_eff with both.
+- **Not re-run:** the ablations (PD, PR, NL, TK1, UNI, walks) and the learning curve keep the uncapped ladder as their
+  reference: each is a one-factor change from it, so the first report stays their record. Re-training them on the
+  capped ladder belongs to the final re-run (⚠ items in the ablation map). The first report and its selection are kept
+  unchanged; outputs go to `runs/pro2/cap/`.
+- **Secondary metrics:** OURS_CAP at a ∈ {1, 6, 11}, seed 101, its fold's selection (`configs --cap`; GPU, minutes);
+  report in `runs/pro2/secondary/report_cap` with every row of the first secondary report (reproduced exactly: the new
+  row uses its own random stream) plus OURS_CAP.
+- **Prediction:** from LADDER P5 / P6 (1.07× at a = 1, 1.10× at a = 11 over the uncapped ladder), the ratios over every
+  competitor rise by roughly that factor: wins stay wins; the a = 11 tie with CDLNet (1.028×) may become a win.
+- **Checks before scoring (done):** with OURS_CAP mapped to the uncapped scores, `select --cap` reproduces the first
+  selection and exclusion exactly, capped / uncapped = 1 exactly, and the primary estimates equal the first report's;
+  `report --cap` of the secondary metrics without OURS_CAP outputs reproduces the first secondary summary exactly.
+- **Code:** `prostate/pro2.py` (`select --cap`, `report --cap`), `prostate/pro2_secondary.py` (`configs --cap`,
+  `outputs --method OURS_CAP`, `report --cap`).

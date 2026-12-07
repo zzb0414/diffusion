@@ -8,6 +8,9 @@
             and the slice-identity correlations. Per-scan checkpoints (parts/), resumable.
             --method REF: the references ybar_B; --method AVG: plain averaging (the input row).
   report    KID per method against REF (same slices), 90% bootstrap CI over exams; identity tables.
+  configs --cap / report --cap   PRO2 Amendment 4: ours := capped ladder (OURS_CAP, runs/ladder/TCAP_CAP_s101) with its
+            selection from runs/pro2/cap/selection.json -> configs_cap.json; `outputs --method OURS_CAP`; report into
+            secondary/report_cap (every row of the first report plus OURS_CAP, which is computed last).
 
 Seed 101 for every learned method (Amendment 2). DDM2: every third slice (its PRO1 scoring set) of all pool exams.
 BM4D: the central slice of every scan, CPU (`--cpu`), nights only while the GPU is idle (user).
@@ -35,14 +38,17 @@ RUNDIR = {"OURS": f"{R1}/OURS_s101", "PER": f"{R1}/PER_s101", "CDL_SHUF": f"{R1}
           "OURS_UNI": f"{R1}/OURS_UNI_s101", "OURS_PD": f"{R2}/OURS_PD_s101", "OURS_PR": f"{R2}/OURS_PR_s101",
           "OURS_NL": f"{R2}/OURS_NL_s101", "OURS_TK1": f"{R2}/OURS_TK1_s101",
           "OURS_ANC": f"{R1}/OURS_s101", "OURS_ODE": f"{R1}/OURS_s101",
-          "DDM2F_1": f"{R1}/DDM2F_bs4_s101", "DDM2F_11": f"{R1}/DDM2F_nb_s101"}
+          "DDM2F_1": f"{R1}/DDM2F_bs4_s101", "DDM2F_11": f"{R1}/DDM2F_nb_s101",
+          "OURS_CAP": os.path.join(REPO, "runs", "ladder", "TCAP_CAP_s101")}
 KIND = {"OURS": "slab", "PER": "slab", "CDL_SHUF": "cdl", "OURS_UNI": "slab", "OURS_PD": "slab", "OURS_PR": "slab",
-        "OURS_NL": "slab", "OURS_TK1": "slab", "OURS_ANC": "slab", "OURS_ODE": "slab"}
+        "OURS_NL": "slab", "OURS_TK1": "slab", "OURS_ANC": "slab", "OURS_ODE": "slab", "OURS_CAP": "slab"}
 
 
-def configs(_):
+def configs(args):
     """selected (config, r) per method / fold / a for seed 101, from runs/pro2/selection.json (+ walk r via pro2.CV)."""
     import pro2
+    if getattr(args, "cap", False):
+        return configs_cap()
     f = os.path.join(OUT, "configs.json")
     assert not os.path.exists(f), "refusing to overwrite " + f
     fo = json.load(open(os.path.join(R2, "folds.json"), encoding="utf-8"))["folds"]
@@ -62,6 +68,18 @@ def configs(_):
     os.makedirs(OUT, exist_ok=True)
     json.dump(dict(folds=fo, configs=out), open(f, "w", encoding="utf-8"), indent=1)
     print("configs:", {m: sorted(v) for m, v in out.items()})
+
+
+def configs_cap():
+    """Amendment 4: OURS_CAP's selected (config, r) per fold / a (seed 101) from runs/pro2/cap/selection.json."""
+    f = os.path.join(OUT, "configs_cap.json")
+    assert not os.path.exists(f), "refusing to overwrite " + f
+    fo = json.load(open(os.path.join(R2, "folds.json"), encoding="utf-8"))["folds"]
+    sc = json.load(open(os.path.join(R2, "cap", "selection.json"), encoding="utf-8"))
+    out = {"OURS_CAP": {str(a): {k: dict(config=sc[k]["OURS_CAP_s101"]["dial"][str(a)]["config"],
+                                         r=sc[k]["OURS_CAP_s101"]["dial"][str(a)]["r"]) for k in fo} for a in (1, 6, 11)}}
+    json.dump(dict(folds=fo, configs=out), open(f, "w", encoding="utf-8"), indent=1)
+    print("configs_cap:", out)
 
 
 def struct(z):
@@ -144,7 +162,7 @@ def decoder_for(m, a, cfg, device, slice_seed):
 def outputs(args):
     device = "cpu" if args.cpu or not torch.cuda.is_available() else "cuda"
     m, a = args.method, args.a
-    cf = json.load(open(os.path.join(OUT, "configs.json"), encoding="utf-8"))
+    cf = json.load(open(os.path.join(OUT, "configs_cap.json" if m == "OURS_CAP" else "configs.json"), encoding="utf-8"))
     fo = cf["folds"]
     fold_of = {e: k for k, v in fo.items() for e in v}
     out = os.path.join(OUT, f"{m}_a{a}")
@@ -254,11 +272,15 @@ METHODS2 = ["AVG", "OURS", "PER", "CDL_SHUF", "BM4D", "DDM2F", "OURS_UNI", "OURS
             "OURS_ANC", "OURS_ODE"]
 
 
-def report2(_):
-    out = os.path.join(OUT, "report")
+HEAD2_CAP = "## RUN — PRO2 Amendment 4: secondary metrics with the capped ladder (OURS_CAP)"
+
+
+def report2(args):
+    cap = getattr(args, "cap", False)
+    out = os.path.join(OUT, "report_cap" if cap else "report")
     assert not os.path.exists(os.path.join(out, "summary.json")), "refusing to overwrite " + out
-    rng = np.random.default_rng(0)
-    L = [HEAD2, "", "Pre-registered (`Archive/PRO2/PREREGISTRATION.md`, secondary metrics; Amendment 2). Seed 101, each "
+    rng, rng_cap = np.random.default_rng(0), np.random.default_rng(1)
+    L = [HEAD2_CAP if cap else HEAD2, "", "Pre-registered (`Archive/PRO2/PREREGISTRATION.md`, secondary metrics; Amendment 2). Seed 101, each "
          "exam with its fold's selected configuration and dial r; first fixed split per slice. KID ×10³ (cubic kernel, "
          "unbiased; 100 subsets of ≤ 1000) of the noise-matched outputs against the references ȳ_B on the same slices, "
          "90% bootstrap CI over exams (200 resamples, 10 subsets each). Identity: structure (|·| − Gaussian 3 px) "
@@ -277,7 +299,7 @@ def report2(_):
         L += [f"### a = {a}", "", f"Sanity: KID between references of even vs odd exams = {san:.2f} ×10³ (≈ 0 expected).",
               f"References: output–output correlation between different slices {ref['oo'].mean():.3f}.", "",
               "| method | slices | KID ×10³ (90% CI) | identity top-1 | margin | corr. between slices |", "|---|---:|---|---:|---:|---:|"]
-        for m in METHODS2:
+        for m in METHODS2 + (["OURS_CAP"] if cap else []):
             v = load_dir(m, a)
             if v is None:
                 continue
@@ -286,13 +308,14 @@ def report2(_):
                 v = dict(v, feats=v["feats"][keep], keys=[v["keys"][i] for i in keep])
             assert all(k in rk for k in v["keys"]), (m, a, "slices without a reference")
             idx = [rk[k] for k in v["keys"]]
-            k0 = kid(v["feats"], ref["feats"][idx], rng=rng) * 1e3
+            g = rng_cap if m == "OURS_CAP" else rng       # own stream: the other rows reproduce the first report exactly
+            k0 = kid(v["feats"], ref["feats"][idx], rng=g) * 1e3
             exams = sorted({k[0][1:4] for k in v["keys"]})
             byex = {e: [i for i, k in enumerate(v["keys"]) if k[0][1:4] == e] for e in exams}
             bs = []
             for _ in range(200):
-                pick = np.concatenate([byex[e] for e in rng.choice(exams, len(exams))])
-                bs.append(kid(v["feats"][pick], ref["feats"][[idx[i] for i in pick]], n_sub=10, rng=rng) * 1e3)
+                pick = np.concatenate([byex[e] for e in g.choice(exams, len(exams))])
+                bs.append(kid(v["feats"][pick], ref["feats"][[idx[i] for i in pick]], n_sub=10, rng=g) * 1e3)
             lo, hi = np.percentile(bs, [5, 95])
             summ[f"{m}_a{a}"] = dict(n=len(idx), kid=k0, ci=[float(lo), float(hi)], top1=float(v["top1"].mean()),
                                      margin=float(v["margin"].mean()), oo=float(v["oo"].mean()) if len(v["oo"]) else None)
@@ -307,7 +330,7 @@ def report2(_):
     open(os.path.join(out, "report.md"), "w", encoding="utf-8").write(text)
     if not SMOKE:
         doc = os.path.join(REPO, "docs", "experiments", "28_PRO2_PROSTATE_CV_ABLATIONS.md")
-        if not os.path.exists(doc) or HEAD2 not in open(doc, encoding="utf-8").read():
+        if not os.path.exists(doc) or (HEAD2_CAP if cap else HEAD2) not in open(doc, encoding="utf-8").read():
             with open(doc, "a", encoding="utf-8") as f:
                 f.write("\n---\n\n" + text)
 
@@ -315,12 +338,12 @@ def report2(_):
 def main():
     ap = argparse.ArgumentParser()
     sp = ap.add_subparsers(dest="cmd", required=True)
-    sp.add_parser("configs")
+    sp.add_parser("configs").add_argument("--cap", action="store_true")
     o = sp.add_parser("outputs"); o.add_argument("--method", required=True); o.add_argument("--a", type=int, required=True)
     o.add_argument("--cpu", action="store_true")
     o.add_argument("--shard", type=int, default=0); o.add_argument("--shards", type=int, default=1)
     o.add_argument("--until", default=None, help="HH:MM-HH:MM: do not start a new scan inside this (day) interval")
-    sp.add_parser("report")
+    sp.add_parser("report").add_argument("--cap", action="store_true")
     args = ap.parse_args()
     if getattr(args, "until", None):
         h = [int(t[:2]) * 60 + int(t[3:]) for t in args.until.split("-")]
