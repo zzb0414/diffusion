@@ -1,0 +1,11 @@
+configs: {'OURS': ['1', '11', '6'], 'PER': ['1', '11', '6'], 'CDL_SHUF': ['1', '11', '6'], 'OURS_UNI': ['1', '11', '6'], 'OURS_PD': ['1', '11', '6'], 'OURS_PR': ['1', '11', '6'], 'OURS_NL': ['1', '11', '6'], 'OURS_TK1': ['1', '11', '6'], 'OURS_ANC': ['1', '11'], 'OURS_ODE': ['1', '11'], 'OURS_FULL': ['1', '11', '6'], 'BM4D': ['1', '11', '6'], 'DDM2F': ['1', '11']}
+REF_a1: reused from PRO2
+REF_a6: reused from PRO2
+REF_a11: reused from PRO2
+AVG_a1: reused from PRO2
+AVG_a6: reused from PRO2
+AVG_a11: reused from PRO2
+BM4D_a1: reused from PRO2
+BM4D_a6: reused from PRO2
+DDM2F_a1: reused from PRO2
+DDM2F_a11: reused from PRO2

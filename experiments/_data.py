@@ -25,7 +25,8 @@ PATHS = {1: "coil1/ds1_20260924", 2: "coil2_vss/ds2_20261005", 3: "coil2/ds3_202
          6: "coil1/1104c_20261104", 7: "aside/1104b_20261104",
          8: "coil2/1110_20261110",
          9: "coil1/1116C_20261116", 10: "coil2/1116C_20261116",     # subject C: held-out test
-         11: "coil1/1116D_20261116", 12: "coil2/1116D_20261116"}    # subject D: training
+         11: "coil1/1116D_20261116", 12: "coil2/1116D_20261116",    # subject D: training
+         13: "coil1/1207E_20261207", 14: "coil2/1207E_20261207"}    # subject E: training (14 flagged: training-only)
 
 
 # fastMRI prostate DWI (PRO1): string ids "P<exam><direction>", e.g. "P014x" = exam 014, b1000x, (100,100,30,12)

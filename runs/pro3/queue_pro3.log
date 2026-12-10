@@ -1,0 +1,591 @@
+[12-07 12:30:18] queue start (phase1): 262 jobs
+[12-07 12:30:19] START smoke_cap_pd
+[12-07 12:40:13] DONE smoke_cap_pd in 9 min
+[12-07 12:40:13] START smoke_cap_tk1
+[12-07 12:41:40] DONE smoke_cap_tk1 in 1 min
+[12-07 12:41:40] START smoke_cap_uni
+[12-07 12:43:06] DONE smoke_cap_uni in 1 min
+[12-07 12:43:07] START smoke_per_nl
+[12-07 12:45:00] DONE smoke_per_nl in 1 min
+[12-07 12:45:02] START train_OURS_s101
+[12-07 14:36:39] DONE train_OURS_s101 in 111 min
+[12-07 14:36:40] START score_val_OURS_s101_it1000
+[12-07 14:43:42] DONE score_val_OURS_s101_it1000 in 7 min
+[12-07 14:43:44] START score_test_OURS_s101_it1000
+[12-07 14:50:38] DONE score_test_OURS_s101_it1000 in 6 min
+[12-07 14:50:39] START score_val_OURS_s101_it2000
+[12-07 14:57:27] DONE score_val_OURS_s101_it2000 in 6 min
+[12-07 14:57:28] START score_test_OURS_s101_it2000
+[12-07 15:03:42] DONE score_test_OURS_s101_it2000 in 6 min
+[12-07 15:03:44] START score_val_OURS_s101_it3000
+[12-07 15:10:17] DONE score_val_OURS_s101_it3000 in 6 min
+[12-07 15:10:18] START score_test_OURS_s101_it3000
+[12-07 15:16:44] DONE score_test_OURS_s101_it3000 in 6 min
+[12-07 15:16:45] START score_val_OURS_s101_it4000
+[12-07 15:23:14] DONE score_val_OURS_s101_it4000 in 6 min
+[12-07 15:23:15] START score_test_OURS_s101_it4000
+[12-07 15:29:38] DONE score_test_OURS_s101_it4000 in 6 min
+[12-07 15:29:39] START score_val_OURS_s101_it5000
+[12-07 15:36:06] DONE score_val_OURS_s101_it5000 in 6 min
+[12-07 15:36:07] START score_test_OURS_s101_it5000
+[12-07 15:42:17] DONE score_test_OURS_s101_it5000 in 6 min
+[12-07 15:42:18] START score_val_OURS_s101_it6000
+[12-07 15:48:41] DONE score_val_OURS_s101_it6000 in 6 min
+[12-07 15:48:42] START score_test_OURS_s101_it6000
+[12-07 15:54:54] DONE score_test_OURS_s101_it6000 in 6 min
+[12-07 15:54:56] START train_CDL_SHUF_s101
+[12-07 16:17:12] FAILED train_CDL_SHUF_s101 (see runs/pro3/failed_train_CDL_SHUF_s101)
+[12-07 16:17:13] PAUSED by hand during train_CDL_SHUF_s101 (GPU needed for the 2026-12-07 ASL recon); restart the queue to resume
+[12-07 16:17:53] START train_OURS_s102
+[12-07 16:40:47] NOTE: the queue was not paused (killing the job only failed it; train_OURS_s102 ran from 16:17 alongside the recon). failed_train_CDL_SHUF_s101 removed, partial run moved to %TEMP%/pro3_paused_partial; it reruns next
+[12-07 18:49:27] DONE train_OURS_s102 in 151 min
+[12-07 18:49:44] START train_CDL_SHUF_s101
+[12-07 19:17:39] DONE train_CDL_SHUF_s101 in 27 min
+[12-07 19:17:53] START score_val_CDL_SHUF_s101_it1000
+[12-07 19:31:28] DONE score_val_CDL_SHUF_s101_it1000 in 13 min
+[12-07 19:31:41] START score_test_CDL_SHUF_s101_it1000
+[12-07 19:44:58] DONE score_test_CDL_SHUF_s101_it1000 in 13 min
+[12-07 19:45:12] START score_val_CDL_SHUF_s101_it2000
+[12-07 19:58:41] DONE score_val_CDL_SHUF_s101_it2000 in 13 min
+[12-07 19:58:55] START score_test_CDL_SHUF_s101_it2000
+[12-07 20:12:06] DONE score_test_CDL_SHUF_s101_it2000 in 13 min
+[12-07 20:12:19] START score_val_CDL_SHUF_s101_it3000
+[12-07 20:25:48] DONE score_val_CDL_SHUF_s101_it3000 in 13 min
+[12-07 20:26:01] START score_test_CDL_SHUF_s101_it3000
+[12-07 20:39:12] DONE score_test_CDL_SHUF_s101_it3000 in 13 min
+[12-07 20:39:26] START score_val_CDL_SHUF_s101_it4000
+[12-07 20:52:55] DONE score_val_CDL_SHUF_s101_it4000 in 13 min
+[12-07 20:53:09] START score_test_CDL_SHUF_s101_it4000
+[12-07 21:06:20] DONE score_test_CDL_SHUF_s101_it4000 in 13 min
+[12-07 21:06:34] START score_val_CDL_SHUF_s101_it5000
+[12-07 21:20:04] DONE score_val_CDL_SHUF_s101_it5000 in 13 min
+[12-07 21:20:18] START score_test_CDL_SHUF_s101_it5000
+[12-07 21:33:30] DONE score_test_CDL_SHUF_s101_it5000 in 13 min
+[12-07 21:33:43] START score_val_CDL_SHUF_s101_it6000
+[12-07 21:47:12] DONE score_val_CDL_SHUF_s101_it6000 in 13 min
+[12-07 21:47:25] START score_test_CDL_SHUF_s101_it6000
+[12-07 22:00:36] DONE score_test_CDL_SHUF_s101_it6000 in 13 min
+[12-07 22:00:51] START score_val_OURS_s102_it1000
+[12-07 22:07:09] DONE score_val_OURS_s102_it1000 in 6 min
+[12-07 22:07:24] START score_test_OURS_s102_it1000
+[12-07 22:13:34] DONE score_test_OURS_s102_it1000 in 6 min
+[12-07 22:13:49] START score_val_OURS_s102_it2000
+[12-07 22:20:09] DONE score_val_OURS_s102_it2000 in 6 min
+[12-07 22:20:23] START score_test_OURS_s102_it2000
+[12-07 22:26:33] DONE score_test_OURS_s102_it2000 in 6 min
+[12-07 22:26:48] START score_val_OURS_s102_it3000
+[12-07 22:33:09] DONE score_val_OURS_s102_it3000 in 6 min
+[12-07 22:33:23] START score_test_OURS_s102_it3000
+[12-07 22:39:34] DONE score_test_OURS_s102_it3000 in 6 min
+[12-07 22:39:49] START score_val_OURS_s102_it4000
+[12-07 22:46:12] DONE score_val_OURS_s102_it4000 in 6 min
+[12-07 22:46:27] START score_test_OURS_s102_it4000
+[12-07 22:52:38] DONE score_test_OURS_s102_it4000 in 6 min
+[12-07 22:52:53] START score_val_OURS_s102_it5000
+[12-07 22:59:14] DONE score_val_OURS_s102_it5000 in 6 min
+[12-07 22:59:28] START score_test_OURS_s102_it5000
+[12-07 23:05:39] DONE score_test_OURS_s102_it5000 in 6 min
+[12-07 23:05:54] START score_val_OURS_s102_it6000
+[12-07 23:12:13] DONE score_val_OURS_s102_it6000 in 6 min
+[12-07 23:12:28] START score_test_OURS_s102_it6000
+[12-07 23:18:37] DONE score_test_OURS_s102_it6000 in 6 min
+[12-07 23:18:57] START train_CDL_SHUF_s102
+[12-07 23:46:44] DONE train_CDL_SHUF_s102 in 27 min
+[12-07 23:47:00] START score_val_CDL_SHUF_s102_it1000
+[12-08 00:00:28] DONE score_val_CDL_SHUF_s102_it1000 in 13 min
+[12-08 00:00:44] START score_test_CDL_SHUF_s102_it1000
+[12-08 00:13:57] DONE score_test_CDL_SHUF_s102_it1000 in 13 min
+[12-08 00:14:16] START score_val_CDL_SHUF_s102_it2000
+[12-08 00:27:46] DONE score_val_CDL_SHUF_s102_it2000 in 13 min
+[12-08 00:28:02] START score_test_CDL_SHUF_s102_it2000
+[12-08 00:41:20] DONE score_test_CDL_SHUF_s102_it2000 in 13 min
+[12-08 00:41:37] START score_val_CDL_SHUF_s102_it3000
+[12-08 00:55:06] DONE score_val_CDL_SHUF_s102_it3000 in 13 min
+[12-08 00:55:22] START score_test_CDL_SHUF_s102_it3000
+[12-08 01:08:33] DONE score_test_CDL_SHUF_s102_it3000 in 13 min
+[12-08 01:08:49] START score_val_CDL_SHUF_s102_it4000
+[12-08 01:22:17] DONE score_val_CDL_SHUF_s102_it4000 in 13 min
+[12-08 01:22:34] START score_test_CDL_SHUF_s102_it4000
+[12-08 01:35:44] DONE score_test_CDL_SHUF_s102_it4000 in 13 min
+[12-08 01:36:00] START score_val_CDL_SHUF_s102_it5000
+[12-08 01:49:30] DONE score_val_CDL_SHUF_s102_it5000 in 13 min
+[12-08 01:49:46] START score_test_CDL_SHUF_s102_it5000
+[12-08 02:03:01] DONE score_test_CDL_SHUF_s102_it5000 in 13 min
+[12-08 02:03:17] START score_val_CDL_SHUF_s102_it6000
+[12-08 02:16:47] DONE score_val_CDL_SHUF_s102_it6000 in 13 min
+[12-08 02:17:03] START score_test_CDL_SHUF_s102_it6000
+[12-08 02:30:20] DONE score_test_CDL_SHUF_s102_it6000 in 13 min
+[12-08 02:30:41] START train_OURS_PD_s101
+[12-08 05:57:31] DONE train_OURS_PD_s101 in 206 min
+[12-08 05:57:48] START score_val_OURS_PD_s101_it1000
+[12-08 06:04:14] DONE score_val_OURS_PD_s101_it1000 in 6 min
+[12-08 06:04:32] START score_test_OURS_PD_s101_it1000
+[12-08 06:10:49] DONE score_test_OURS_PD_s101_it1000 in 6 min
+[12-08 06:11:06] START score_val_OURS_PD_s101_it2000
+[12-08 06:17:31] DONE score_val_OURS_PD_s101_it2000 in 6 min
+[12-08 06:17:49] START score_test_OURS_PD_s101_it2000
+[12-08 06:24:05] DONE score_test_OURS_PD_s101_it2000 in 6 min
+[12-08 06:24:23] START score_val_OURS_PD_s101_it3000
+[12-08 06:30:49] DONE score_val_OURS_PD_s101_it3000 in 6 min
+[12-08 06:31:07] START score_test_OURS_PD_s101_it3000
+[12-08 06:37:23] DONE score_test_OURS_PD_s101_it3000 in 6 min
+[12-08 06:37:41] START score_val_OURS_PD_s101_it4000
+[12-08 06:44:07] DONE score_val_OURS_PD_s101_it4000 in 6 min
+[12-08 06:44:25] START score_test_OURS_PD_s101_it4000
+[12-08 06:50:40] DONE score_test_OURS_PD_s101_it4000 in 6 min
+[12-08 06:50:58] START score_val_OURS_PD_s101_it5000
+[12-08 06:57:21] DONE score_val_OURS_PD_s101_it5000 in 6 min
+[12-08 06:57:39] START score_test_OURS_PD_s101_it5000
+[12-08 07:03:53] DONE score_test_OURS_PD_s101_it5000 in 6 min
+[12-08 07:04:10] START score_val_OURS_PD_s101_it6000
+[12-08 07:10:33] DONE score_val_OURS_PD_s101_it6000 in 6 min
+[12-08 07:10:50] START score_test_OURS_PD_s101_it6000
+[12-08 07:17:03] DONE score_test_OURS_PD_s101_it6000 in 6 min
+[12-08 07:17:26] START train_OURS_PR_s101
+[12-08 08:57:38] DONE train_OURS_PR_s101 in 100 min
+[12-08 08:57:57] START score_val_OURS_PR_s101_it1000
+[12-08 09:04:31] DONE score_val_OURS_PR_s101_it1000 in 6 min
+[12-08 09:04:56] START score_test_OURS_PR_s101_it1000
+[12-08 09:11:18] DONE score_test_OURS_PR_s101_it1000 in 6 min
+[12-08 09:11:37] START score_val_OURS_PR_s101_it2000
+[12-08 09:17:57] DONE score_val_OURS_PR_s101_it2000 in 6 min
+[12-08 09:18:17] START score_test_OURS_PR_s101_it2000
+[12-08 09:24:34] DONE score_test_OURS_PR_s101_it2000 in 6 min
+[12-08 09:24:53] START score_val_OURS_PR_s101_it3000
+[12-08 09:31:22] DONE score_val_OURS_PR_s101_it3000 in 6 min
+[12-08 09:31:42] START score_test_OURS_PR_s101_it3000
+[12-08 09:38:03] DONE score_test_OURS_PR_s101_it3000 in 6 min
+[12-08 09:38:22] START score_val_OURS_PR_s101_it4000
+[12-08 09:44:51] DONE score_val_OURS_PR_s101_it4000 in 6 min
+[12-08 09:45:11] START score_test_OURS_PR_s101_it4000
+[12-08 09:51:29] DONE score_test_OURS_PR_s101_it4000 in 6 min
+[12-08 09:51:48] START score_val_OURS_PR_s101_it5000
+[12-08 09:58:18] DONE score_val_OURS_PR_s101_it5000 in 6 min
+[12-08 09:58:38] START score_test_OURS_PR_s101_it5000
+[12-08 10:04:55] DONE score_test_OURS_PR_s101_it5000 in 6 min
+[12-08 10:05:15] START score_val_OURS_PR_s101_it6000
+[12-08 10:11:43] DONE score_val_OURS_PR_s101_it6000 in 6 min
+[12-08 10:12:03] START score_test_OURS_PR_s101_it6000
+[12-08 10:18:22] DONE score_test_OURS_PR_s101_it6000 in 6 min
+[12-08 10:18:47] START train_OURS_TK1_s101
+[12-08 12:19:23] DONE train_OURS_TK1_s101 in 120 min
+[12-08 12:19:44] START score_val_OURS_TK1_s101_it1000
+[12-08 12:26:03] DONE score_val_OURS_TK1_s101_it1000 in 6 min
+[12-08 12:26:24] START score_test_OURS_TK1_s101_it1000
+[12-08 12:32:38] DONE score_test_OURS_TK1_s101_it1000 in 6 min
+[12-08 12:32:58] START score_val_OURS_TK1_s101_it2000
+[12-08 12:39:20] DONE score_val_OURS_TK1_s101_it2000 in 6 min
+[12-08 12:39:40] START score_test_OURS_TK1_s101_it2000
+[12-08 12:45:52] DONE score_test_OURS_TK1_s101_it2000 in 6 min
+[12-08 12:46:13] START score_val_OURS_TK1_s101_it3000
+[12-08 12:52:33] DONE score_val_OURS_TK1_s101_it3000 in 6 min
+[12-08 12:52:55] START score_test_OURS_TK1_s101_it3000
+[12-08 12:59:07] DONE score_test_OURS_TK1_s101_it3000 in 6 min
+[12-08 12:59:27] START score_val_OURS_TK1_s101_it4000
+[12-08 13:05:49] DONE score_val_OURS_TK1_s101_it4000 in 6 min
+[12-08 13:06:10] START score_test_OURS_TK1_s101_it4000
+[12-08 13:12:22] DONE score_test_OURS_TK1_s101_it4000 in 6 min
+[12-08 13:12:43] START score_val_OURS_TK1_s101_it5000
+[12-08 13:19:03] DONE score_val_OURS_TK1_s101_it5000 in 6 min
+[12-08 13:19:23] START score_test_OURS_TK1_s101_it5000
+[12-08 13:25:33] DONE score_test_OURS_TK1_s101_it5000 in 6 min
+[12-08 13:25:54] START score_val_OURS_TK1_s101_it6000
+[12-08 13:32:14] DONE score_val_OURS_TK1_s101_it6000 in 6 min
+[12-08 13:32:35] START score_test_OURS_TK1_s101_it6000
+[12-08 13:38:45] DONE score_test_OURS_TK1_s101_it6000 in 6 min
+[12-08 13:39:12] START train_OURS_NL_s101
+[12-08 16:53:29] DONE train_OURS_NL_s101 in 194 min
+[12-08 16:53:53] START score_val_OURS_NL_s101_it1000
+[12-08 17:00:19] DONE score_val_OURS_NL_s101_it1000 in 6 min
+[12-08 17:00:42] START score_test_OURS_NL_s101_it1000
+[12-08 17:06:58] DONE score_test_OURS_NL_s101_it1000 in 6 min
+[12-08 17:07:21] START score_val_OURS_NL_s101_it2000
+[12-08 17:13:46] DONE score_val_OURS_NL_s101_it2000 in 6 min
+[12-08 17:14:10] START score_test_OURS_NL_s101_it2000
+[12-08 17:20:24] DONE score_test_OURS_NL_s101_it2000 in 6 min
+[12-08 17:20:47] START score_val_OURS_NL_s101_it3000
+[12-08 17:27:10] DONE score_val_OURS_NL_s101_it3000 in 6 min
+[12-08 17:27:32] START score_test_OURS_NL_s101_it3000
+[12-08 17:33:47] DONE score_test_OURS_NL_s101_it3000 in 6 min
+[12-08 17:34:11] START score_val_OURS_NL_s101_it4000
+[12-08 17:40:35] DONE score_val_OURS_NL_s101_it4000 in 6 min
+[12-08 17:40:58] START score_test_OURS_NL_s101_it4000
+[12-08 17:47:15] DONE score_test_OURS_NL_s101_it4000 in 6 min
+[12-08 17:47:38] START score_val_OURS_NL_s101_it5000
+[12-08 17:54:02] DONE score_val_OURS_NL_s101_it5000 in 6 min
+[12-08 17:54:25] START score_test_OURS_NL_s101_it5000
+[12-08 18:00:39] DONE score_test_OURS_NL_s101_it5000 in 6 min
+[12-08 18:01:03] START score_val_OURS_NL_s101_it6000
+[12-08 18:07:27] DONE score_val_OURS_NL_s101_it6000 in 6 min
+[12-08 18:07:50] START score_test_OURS_NL_s101_it6000
+[12-08 18:14:15] DONE score_test_OURS_NL_s101_it6000 in 6 min
+[12-08 18:14:45] START train_OURS_LC05_s101
+[12-08 20:07:02] DONE train_OURS_LC05_s101 in 112 min
+[12-08 20:07:26] START score_val_OURS_LC05_s101_it1000
+[12-08 20:13:53] DONE score_val_OURS_LC05_s101_it1000 in 6 min
+[12-08 20:14:18] START score_test_OURS_LC05_s101_it1000
+[12-08 20:20:41] DONE score_test_OURS_LC05_s101_it1000 in 6 min
+[12-08 20:21:05] START score_val_OURS_LC05_s101_it2000
+[12-08 20:27:30] DONE score_val_OURS_LC05_s101_it2000 in 6 min
+[12-08 20:27:54] START score_test_OURS_LC05_s101_it2000
+[12-08 20:34:14] DONE score_test_OURS_LC05_s101_it2000 in 6 min
+[12-08 20:34:39] START score_val_OURS_LC05_s101_it3000
+[12-08 20:41:00] DONE score_val_OURS_LC05_s101_it3000 in 6 min
+[12-08 20:41:24] START score_test_OURS_LC05_s101_it3000
+[12-08 20:47:39] DONE score_test_OURS_LC05_s101_it3000 in 6 min
+[12-08 20:48:04] START score_val_OURS_LC05_s101_it4000
+[12-08 20:54:25] DONE score_val_OURS_LC05_s101_it4000 in 6 min
+[12-08 20:54:48] START score_test_OURS_LC05_s101_it4000
+[12-08 21:01:06] DONE score_test_OURS_LC05_s101_it4000 in 6 min
+[12-08 21:01:29] START score_val_OURS_LC05_s101_it5000
+[12-08 21:07:56] DONE score_val_OURS_LC05_s101_it5000 in 6 min
+[12-08 21:08:19] START score_test_OURS_LC05_s101_it5000
+[12-08 21:14:33] DONE score_test_OURS_LC05_s101_it5000 in 6 min
+[12-08 21:14:57] START score_val_OURS_LC05_s101_it6000
+[12-08 21:21:19] DONE score_val_OURS_LC05_s101_it6000 in 6 min
+[12-08 21:21:43] START score_test_OURS_LC05_s101_it6000
+[12-08 21:28:00] DONE score_test_OURS_LC05_s101_it6000 in 6 min
+[12-08 21:28:29] START train_OURS_UNI_s101
+[12-08 23:18:20] DONE train_OURS_UNI_s101 in 109 min
+[12-08 23:18:45] START score_val_OURS_UNI_s101_it1000
+[12-08 23:25:14] DONE score_val_OURS_UNI_s101_it1000 in 6 min
+[12-08 23:25:39] START score_test_OURS_UNI_s101_it1000
+[12-08 23:31:52] DONE score_test_OURS_UNI_s101_it1000 in 6 min
+[12-08 23:32:16] START score_val_OURS_UNI_s101_it2000
+[12-08 23:38:41] DONE score_val_OURS_UNI_s101_it2000 in 6 min
+[12-08 23:39:05] START score_test_OURS_UNI_s101_it2000
+[12-08 23:45:21] DONE score_test_OURS_UNI_s101_it2000 in 6 min
+[12-08 23:45:46] START score_val_OURS_UNI_s101_it3000
+[12-08 23:52:08] DONE score_val_OURS_UNI_s101_it3000 in 6 min
+[12-08 23:52:34] START score_test_OURS_UNI_s101_it3000
+[12-08 23:58:59] DONE score_test_OURS_UNI_s101_it3000 in 6 min
+[12-08 23:59:24] START score_val_OURS_UNI_s101_it4000
+[12-09 00:05:48] DONE score_val_OURS_UNI_s101_it4000 in 6 min
+[12-09 00:06:14] START score_test_OURS_UNI_s101_it4000
+[12-09 00:12:28] DONE score_test_OURS_UNI_s101_it4000 in 6 min
+[12-09 00:12:53] START score_val_OURS_UNI_s101_it5000
+[12-09 00:19:17] DONE score_val_OURS_UNI_s101_it5000 in 6 min
+[12-09 00:19:43] START score_test_OURS_UNI_s101_it5000
+[12-09 00:25:59] DONE score_test_OURS_UNI_s101_it5000 in 6 min
+[12-09 00:26:23] START score_val_OURS_UNI_s101_it6000
+[12-09 00:32:47] DONE score_val_OURS_UNI_s101_it6000 in 6 min
+[12-09 00:33:12] START score_test_OURS_UNI_s101_it6000
+[12-09 00:39:24] DONE score_test_OURS_UNI_s101_it6000 in 6 min
+[12-09 00:39:55] START train_PER_s101
+[12-09 03:46:42] DONE train_PER_s101 in 186 min
+[12-09 03:47:09] START score_val_PER_s101_it1000
+[12-09 03:51:33] DONE score_val_PER_s101_it1000 in 4 min
+[12-09 03:52:00] START score_test_PER_s101_it1000
+[12-09 03:56:12] DONE score_test_PER_s101_it1000 in 4 min
+[12-09 03:56:38] START score_val_PER_s101_it2000
+[12-09 04:00:56] DONE score_val_PER_s101_it2000 in 4 min
+[12-09 04:01:23] START score_test_PER_s101_it2000
+[12-09 04:05:35] DONE score_test_PER_s101_it2000 in 4 min
+[12-09 04:06:01] START score_val_PER_s101_it3000
+[12-09 04:10:12] DONE score_val_PER_s101_it3000 in 4 min
+[12-09 04:10:39] START score_test_PER_s101_it3000
+[12-09 04:14:48] DONE score_test_PER_s101_it3000 in 4 min
+[12-09 04:15:14] START score_val_PER_s101_it4000
+[12-09 04:19:26] DONE score_val_PER_s101_it4000 in 4 min
+[12-09 04:19:53] START score_test_PER_s101_it4000
+[12-09 04:24:05] DONE score_test_PER_s101_it4000 in 4 min
+[12-09 04:24:32] START score_val_PER_s101_it5000
+[12-09 04:28:44] DONE score_val_PER_s101_it5000 in 4 min
+[12-09 04:29:11] START score_test_PER_s101_it5000
+[12-09 04:33:21] DONE score_test_PER_s101_it5000 in 4 min
+[12-09 04:33:48] START score_val_PER_s101_it6000
+[12-09 04:38:05] DONE score_val_PER_s101_it6000 in 4 min
+[12-09 04:38:31] START score_test_PER_s101_it6000
+[12-09 04:42:44] DONE score_test_PER_s101_it6000 in 4 min
+[12-09 04:43:11] START score_val_OURS_FULL_s101_it1000
+[12-09 04:49:35] DONE score_val_OURS_FULL_s101_it1000 in 6 min
+[12-09 04:50:02] START score_test_OURS_FULL_s101_it1000
+[12-09 04:56:21] DONE score_test_OURS_FULL_s101_it1000 in 6 min
+[12-09 04:56:47] START score_val_OURS_FULL_s101_it2000
+[12-09 05:03:09] DONE score_val_OURS_FULL_s101_it2000 in 6 min
+[12-09 05:03:36] START score_test_OURS_FULL_s101_it2000
+[12-09 05:09:52] DONE score_test_OURS_FULL_s101_it2000 in 6 min
+[12-09 05:10:18] START score_val_OURS_FULL_s101_it3000
+[12-09 05:16:45] DONE score_val_OURS_FULL_s101_it3000 in 6 min
+[12-09 05:17:12] START score_test_OURS_FULL_s101_it3000
+[12-09 05:23:23] DONE score_test_OURS_FULL_s101_it3000 in 6 min
+[12-09 05:23:51] START score_val_OURS_FULL_s101_it4000
+[12-09 05:30:15] DONE score_val_OURS_FULL_s101_it4000 in 6 min
+[12-09 05:30:41] START score_test_OURS_FULL_s101_it4000
+[12-09 05:36:55] DONE score_test_OURS_FULL_s101_it4000 in 6 min
+[12-09 05:37:21] START score_val_OURS_FULL_s101_it5000
+[12-09 05:43:44] DONE score_val_OURS_FULL_s101_it5000 in 6 min
+[12-09 05:44:11] START score_test_OURS_FULL_s101_it5000
+[12-09 05:50:25] DONE score_test_OURS_FULL_s101_it5000 in 6 min
+[12-09 05:50:52] START score_val_OURS_FULL_s101_it6000
+[12-09 05:57:15] DONE score_val_OURS_FULL_s101_it6000 in 6 min
+[12-09 05:57:42] START score_test_OURS_FULL_s101_it6000
+[12-09 06:03:57] DONE score_test_OURS_FULL_s101_it6000 in 6 min
+[12-09 06:04:30] START train_OURS_PD_s102
+[12-09 07:53:28] DONE train_OURS_PD_s102 in 108 min
+[12-09 07:53:57] START score_val_OURS_PD_s102_it1000
+[12-09 08:00:21] DONE score_val_OURS_PD_s102_it1000 in 6 min
+[12-09 08:00:49] START score_test_OURS_PD_s102_it1000
+[12-09 08:07:03] DONE score_test_OURS_PD_s102_it1000 in 6 min
+[12-09 08:07:31] START score_val_OURS_PD_s102_it2000
+[12-09 08:13:54] DONE score_val_OURS_PD_s102_it2000 in 6 min
+[12-09 08:14:24] START score_test_OURS_PD_s102_it2000
+[12-09 08:20:38] DONE score_test_OURS_PD_s102_it2000 in 6 min
+[12-09 08:21:06] START score_val_OURS_PD_s102_it3000
+[12-09 08:27:27] DONE score_val_OURS_PD_s102_it3000 in 6 min
+[12-09 08:27:56] START score_test_OURS_PD_s102_it3000
+[12-09 08:34:09] DONE score_test_OURS_PD_s102_it3000 in 6 min
+[12-09 08:34:38] START score_val_OURS_PD_s102_it4000
+[12-09 08:41:03] DONE score_val_OURS_PD_s102_it4000 in 6 min
+[12-09 08:41:33] START score_test_OURS_PD_s102_it4000
+[12-09 08:47:48] DONE score_test_OURS_PD_s102_it4000 in 6 min
+[12-09 08:48:17] START score_val_OURS_PD_s102_it5000
+[12-09 08:54:41] DONE score_val_OURS_PD_s102_it5000 in 6 min
+[12-09 08:55:09] START score_test_OURS_PD_s102_it5000
+[12-09 09:01:23] DONE score_test_OURS_PD_s102_it5000 in 6 min
+[12-09 09:01:52] START score_val_OURS_PD_s102_it6000
+[12-09 09:08:15] DONE score_val_OURS_PD_s102_it6000 in 6 min
+[12-09 09:08:44] START score_test_OURS_PD_s102_it6000
+[12-09 09:15:42] DONE score_test_OURS_PD_s102_it6000 in 6 min
+[12-09 09:16:17] START train_OURS_PR_s102
+[12-09 15:12:25] DONE train_OURS_PR_s102 in 356 min
+[12-09 15:12:58] START score_val_OURS_PR_s102_it1000
+[12-09 15:20:08] DONE score_val_OURS_PR_s102_it1000 in 7 min
+[12-09 15:20:39] START score_test_OURS_PR_s102_it1000
+[12-09 15:27:28] DONE score_test_OURS_PR_s102_it1000 in 6 min
+[12-09 15:27:59] START score_val_OURS_PR_s102_it2000
+[12-09 15:34:51] DONE score_val_OURS_PR_s102_it2000 in 6 min
+[12-09 15:35:22] START score_test_OURS_PR_s102_it2000
+[12-09 15:42:05] DONE score_test_OURS_PR_s102_it2000 in 6 min
+[12-09 15:42:36] START score_val_OURS_PR_s102_it3000
+[12-09 15:49:28] DONE score_val_OURS_PR_s102_it3000 in 6 min
+[12-09 15:49:59] START score_test_OURS_PR_s102_it3000
+[12-09 15:56:52] DONE score_test_OURS_PR_s102_it3000 in 6 min
+[12-09 15:57:23] START score_val_OURS_PR_s102_it4000
+[12-09 16:04:19] DONE score_val_OURS_PR_s102_it4000 in 6 min
+[12-09 16:04:49] START score_test_OURS_PR_s102_it4000
+[12-09 16:11:13] DONE score_test_OURS_PR_s102_it4000 in 6 min
+[12-09 16:11:44] START score_val_OURS_PR_s102_it5000
+[12-09 16:18:04] DONE score_val_OURS_PR_s102_it5000 in 6 min
+[12-09 16:18:34] START score_test_OURS_PR_s102_it5000
+[12-09 16:24:44] DONE score_test_OURS_PR_s102_it5000 in 6 min
+[12-09 16:25:14] START score_val_OURS_PR_s102_it6000
+[12-09 16:31:36] DONE score_val_OURS_PR_s102_it6000 in 6 min
+[12-09 16:32:06] START score_test_OURS_PR_s102_it6000
+[12-09 16:38:16] DONE score_test_OURS_PR_s102_it6000 in 6 min
+[12-09 16:38:52] START train_OURS_TK1_s102
+[12-09 19:02:31] DONE train_OURS_TK1_s102 in 143 min
+[12-09 19:03:03] START score_val_OURS_TK1_s102_it1000
+[12-09 19:09:25] DONE score_val_OURS_TK1_s102_it1000 in 6 min
+[12-09 19:09:57] START score_test_OURS_TK1_s102_it1000
+[12-09 19:16:08] DONE score_test_OURS_TK1_s102_it1000 in 6 min
+[12-09 19:16:39] START score_val_OURS_TK1_s102_it2000
+[12-09 19:23:01] DONE score_val_OURS_TK1_s102_it2000 in 6 min
+[12-09 19:23:33] START score_test_OURS_TK1_s102_it2000
+[12-09 19:29:45] DONE score_test_OURS_TK1_s102_it2000 in 6 min
+[12-09 19:30:16] START score_val_OURS_TK1_s102_it3000
+[12-09 19:36:39] DONE score_val_OURS_TK1_s102_it3000 in 6 min
+[12-09 19:37:10] START score_test_OURS_TK1_s102_it3000
+[12-09 19:43:20] DONE score_test_OURS_TK1_s102_it3000 in 6 min
+[12-09 19:43:52] START score_val_OURS_TK1_s102_it4000
+[12-09 19:50:12] DONE score_val_OURS_TK1_s102_it4000 in 6 min
+[12-09 19:50:43] START score_test_OURS_TK1_s102_it4000
+[12-09 19:56:53] DONE score_test_OURS_TK1_s102_it4000 in 6 min
+[12-09 19:57:24] START score_val_OURS_TK1_s102_it5000
+[12-09 20:03:43] DONE score_val_OURS_TK1_s102_it5000 in 6 min
+[12-09 20:04:14] START score_test_OURS_TK1_s102_it5000
+[12-09 20:10:24] DONE score_test_OURS_TK1_s102_it5000 in 6 min
+[12-09 20:10:55] START score_val_OURS_TK1_s102_it6000
+[12-09 20:17:14] DONE score_val_OURS_TK1_s102_it6000 in 6 min
+[12-09 20:17:45] START score_test_OURS_TK1_s102_it6000
+[12-09 20:23:54] DONE score_test_OURS_TK1_s102_it6000 in 6 min
+[12-09 20:24:30] START train_OURS_NL_s102
+[12-09 22:27:13] DONE train_OURS_NL_s102 in 122 min
+[12-09 22:27:46] START score_val_OURS_NL_s102_it1000
+[12-09 22:34:13] DONE score_val_OURS_NL_s102_it1000 in 6 min
+[12-09 22:34:45] START score_test_OURS_NL_s102_it1000
+[12-09 22:41:09] DONE score_test_OURS_NL_s102_it1000 in 6 min
+[12-09 22:41:41] START score_val_OURS_NL_s102_it2000
+[12-09 22:48:06] DONE score_val_OURS_NL_s102_it2000 in 6 min
+[12-09 22:48:39] START score_test_OURS_NL_s102_it2000
+[12-09 22:54:53] DONE score_test_OURS_NL_s102_it2000 in 6 min
+[12-09 22:55:26] START score_val_OURS_NL_s102_it3000
+[12-09 23:01:48] DONE score_val_OURS_NL_s102_it3000 in 6 min
+[12-09 23:02:21] START score_test_OURS_NL_s102_it3000
+[12-09 23:08:33] DONE score_test_OURS_NL_s102_it3000 in 6 min
+[12-09 23:09:05] START score_val_OURS_NL_s102_it4000
+[12-09 23:15:26] DONE score_val_OURS_NL_s102_it4000 in 6 min
+[12-09 23:15:58] START score_test_OURS_NL_s102_it4000
+[12-09 23:22:12] DONE score_test_OURS_NL_s102_it4000 in 6 min
+[12-09 23:22:44] START score_val_OURS_NL_s102_it5000
+[12-09 23:29:09] DONE score_val_OURS_NL_s102_it5000 in 6 min
+[12-09 23:29:42] START score_test_OURS_NL_s102_it5000
+[12-09 23:35:54] DONE score_test_OURS_NL_s102_it5000 in 6 min
+[12-09 23:36:27] START score_val_OURS_NL_s102_it6000
+[12-09 23:42:49] DONE score_val_OURS_NL_s102_it6000 in 6 min
+[12-09 23:43:21] START score_test_OURS_NL_s102_it6000
+[12-09 23:49:35] DONE score_test_OURS_NL_s102_it6000 in 6 min
+[12-09 23:50:14] START train_OURS_LC05_s102
+[12-10 01:41:29] DONE train_OURS_LC05_s102 in 111 min
+[12-10 01:42:03] START score_val_OURS_LC05_s102_it1000
+[12-10 01:48:29] DONE score_val_OURS_LC05_s102_it1000 in 6 min
+[12-10 01:49:03] START score_test_OURS_LC05_s102_it1000
+[12-10 01:55:14] DONE score_test_OURS_LC05_s102_it1000 in 6 min
+[12-10 01:55:48] START score_val_OURS_LC05_s102_it2000
+[12-10 02:02:08] DONE score_val_OURS_LC05_s102_it2000 in 6 min
+[12-10 02:02:42] START score_test_OURS_LC05_s102_it2000
+[12-10 02:08:51] DONE score_test_OURS_LC05_s102_it2000 in 6 min
+[12-10 02:09:25] START score_val_OURS_LC05_s102_it3000
+[12-10 02:15:46] DONE score_val_OURS_LC05_s102_it3000 in 6 min
+[12-10 02:16:20] START score_test_OURS_LC05_s102_it3000
+[12-10 02:22:30] DONE score_test_OURS_LC05_s102_it3000 in 6 min
+[12-10 02:23:05] START score_val_OURS_LC05_s102_it4000
+[12-10 02:29:25] DONE score_val_OURS_LC05_s102_it4000 in 6 min
+[12-10 02:29:59] START score_test_OURS_LC05_s102_it4000
+[12-10 02:36:07] DONE score_test_OURS_LC05_s102_it4000 in 6 min
+[12-10 02:36:40] START score_val_OURS_LC05_s102_it5000
+[12-10 02:42:59] DONE score_val_OURS_LC05_s102_it5000 in 6 min
+[12-10 02:43:34] START score_test_OURS_LC05_s102_it5000
+[12-10 02:49:46] DONE score_test_OURS_LC05_s102_it5000 in 6 min
+[12-10 02:50:20] START score_val_OURS_LC05_s102_it6000
+[12-10 02:56:38] DONE score_val_OURS_LC05_s102_it6000 in 6 min
+[12-10 02:57:12] START score_test_OURS_LC05_s102_it6000
+[12-10 03:03:23] DONE score_test_OURS_LC05_s102_it6000 in 6 min
+[12-10 03:04:03] START train_OURS_UNI_s102
+[12-10 04:56:26] DONE train_OURS_UNI_s102 in 112 min
+[12-10 04:57:01] START score_val_OURS_UNI_s102_it1000
+[12-10 05:03:23] DONE score_val_OURS_UNI_s102_it1000 in 6 min
+[12-10 05:03:58] START score_test_OURS_UNI_s102_it1000
+[12-10 05:10:08] DONE score_test_OURS_UNI_s102_it1000 in 6 min
+[12-10 05:10:43] START score_val_OURS_UNI_s102_it2000
+[12-10 05:17:04] DONE score_val_OURS_UNI_s102_it2000 in 6 min
+[12-10 05:17:40] START score_test_OURS_UNI_s102_it2000
+[12-10 05:23:50] DONE score_test_OURS_UNI_s102_it2000 in 6 min
+[12-10 05:24:26] START score_val_OURS_UNI_s102_it3000
+[12-10 05:30:46] DONE score_val_OURS_UNI_s102_it3000 in 6 min
+[12-10 05:31:22] START score_test_OURS_UNI_s102_it3000
+[12-10 05:37:32] DONE score_test_OURS_UNI_s102_it3000 in 6 min
+[12-10 05:38:07] START score_val_OURS_UNI_s102_it4000
+[12-10 05:44:27] DONE score_val_OURS_UNI_s102_it4000 in 6 min
+[12-10 05:45:03] START score_test_OURS_UNI_s102_it4000
+[12-10 05:51:18] DONE score_test_OURS_UNI_s102_it4000 in 6 min
+[12-10 05:51:54] START score_val_OURS_UNI_s102_it5000
+[12-10 05:58:16] DONE score_val_OURS_UNI_s102_it5000 in 6 min
+[12-10 05:58:52] START score_test_OURS_UNI_s102_it5000
+[12-10 06:05:03] DONE score_test_OURS_UNI_s102_it5000 in 6 min
+[12-10 06:05:38] START score_val_OURS_UNI_s102_it6000
+[12-10 06:11:57] DONE score_val_OURS_UNI_s102_it6000 in 6 min
+[12-10 06:12:31] START score_test_OURS_UNI_s102_it6000
+[12-10 06:18:46] DONE score_test_OURS_UNI_s102_it6000 in 6 min
+[12-10 06:19:28] START train_PER_s102
+[12-10 07:44:08] DONE train_PER_s102 in 84 min
+[12-10 07:44:46] START score_val_PER_s102_it1000
+[12-10 07:49:01] DONE score_val_PER_s102_it1000 in 4 min
+[12-10 07:49:38] START score_test_PER_s102_it1000
+[12-10 07:53:47] DONE score_test_PER_s102_it1000 in 4 min
+[12-10 07:54:24] START score_val_PER_s102_it2000
+[12-10 07:58:37] DONE score_val_PER_s102_it2000 in 4 min
+[12-10 07:59:15] START score_test_PER_s102_it2000
+[12-10 08:03:27] DONE score_test_PER_s102_it2000 in 4 min
+[12-10 08:04:06] START score_val_PER_s102_it3000
+[12-10 08:08:21] DONE score_val_PER_s102_it3000 in 4 min
+[12-10 08:08:58] START score_test_PER_s102_it3000
+[12-10 08:13:06] DONE score_test_PER_s102_it3000 in 4 min
+[12-10 08:13:44] START score_val_PER_s102_it4000
+[12-10 08:17:59] DONE score_val_PER_s102_it4000 in 4 min
+[12-10 08:18:36] START score_test_PER_s102_it4000
+[12-10 08:22:44] DONE score_test_PER_s102_it4000 in 4 min
+[12-10 08:23:21] START score_val_PER_s102_it5000
+[12-10 08:27:31] DONE score_val_PER_s102_it5000 in 4 min
+[12-10 08:28:07] START score_test_PER_s102_it5000
+[12-10 08:32:07] DONE score_test_PER_s102_it5000 in 3 min
+[12-10 08:32:43] START score_val_PER_s102_it6000
+[12-10 08:36:57] DONE score_val_PER_s102_it6000 in 4 min
+[12-10 08:37:34] START score_test_PER_s102_it6000
+[12-10 08:41:40] DONE score_test_PER_s102_it6000 in 4 min
+[12-10 08:42:17] START score_val_OURS_FULL_s102_it1000
+[12-10 08:48:40] DONE score_val_OURS_FULL_s102_it1000 in 6 min
+[12-10 08:49:17] START score_test_OURS_FULL_s102_it1000
+[12-10 08:55:30] DONE score_test_OURS_FULL_s102_it1000 in 6 min
+[12-10 08:56:07] START score_val_OURS_FULL_s102_it2000
+[12-10 09:02:29] DONE score_val_OURS_FULL_s102_it2000 in 6 min
+[12-10 09:03:06] START score_test_OURS_FULL_s102_it2000
+[12-10 09:09:22] DONE score_test_OURS_FULL_s102_it2000 in 6 min
+[12-10 09:10:00] START score_val_OURS_FULL_s102_it3000
+[12-10 09:16:40] DONE score_val_OURS_FULL_s102_it3000 in 6 min
+[12-10 09:17:19] START score_test_OURS_FULL_s102_it3000
+[12-10 09:24:13] DONE score_test_OURS_FULL_s102_it3000 in 6 min
+[12-10 09:24:52] START score_val_OURS_FULL_s102_it4000
+[12-10 09:32:18] DONE score_val_OURS_FULL_s102_it4000 in 7 min
+[12-10 09:32:57] START score_test_OURS_FULL_s102_it4000
+[12-10 09:39:52] DONE score_test_OURS_FULL_s102_it4000 in 6 min
+[12-10 09:40:31] START score_val_OURS_FULL_s102_it5000
+[12-10 09:47:38] DONE score_val_OURS_FULL_s102_it5000 in 7 min
+[12-10 09:48:18] START score_test_OURS_FULL_s102_it5000
+[12-10 09:55:14] DONE score_test_OURS_FULL_s102_it5000 in 6 min
+[12-10 09:55:55] START score_val_OURS_FULL_s102_it6000
+[12-10 10:02:59] DONE score_val_OURS_FULL_s102_it6000 in 7 min
+[12-10 10:03:38] START score_test_OURS_FULL_s102_it6000
+[12-10 10:10:43] DONE score_test_OURS_FULL_s102_it6000 in 7 min
+[12-10 10:11:21] ALL_DONE (phase1)
+[12-10 10:11:49] selection written
+[12-10 10:11:51] queue start (walks): 6 jobs
+[12-10 10:11:54] START walk_ANC_s101_it6000_val
+[12-10 10:39:06] DONE walk_ANC_s101_it6000_val in 27 min
+[12-10 10:39:11] START walk_ODE_s101_it6000_val
+[12-10 11:05:18] DONE walk_ODE_s101_it6000_val in 26 min
+[12-10 11:05:23] START walk_ANC_s101_it6000_test
+[12-10 11:29:07] DONE walk_ANC_s101_it6000_test in 23 min
+[12-10 11:29:12] START walk_ODE_s101_it6000_test
+[12-10 11:52:24] DONE walk_ODE_s101_it6000_test in 23 min
+[12-10 11:52:29] START walk_ANC_s102_it6000_val
+[12-10 12:15:38] DONE walk_ANC_s102_it6000_val in 23 min
+[12-10 12:15:42] START walk_ANC_s102_it6000_test
+[12-10 12:38:47] DONE walk_ANC_s102_it6000_test in 23 min
+[12-10 12:38:50] ALL_DONE (walks)
+[12-10 12:39:37] secondary configs written; reuse: 10 reused, 0 to recompute
+[12-10 12:39:39] queue start (secondary): 23 jobs
+[12-10 12:39:42] START sec_OURS_a1
+[12-10 12:41:06] DONE sec_OURS_a1 in 1 min
+[12-10 12:41:10] START sec_OURS_a6
+[12-10 12:42:29] DONE sec_OURS_a6 in 1 min
+[12-10 12:42:34] START sec_CDL_SHUF_a1
+[12-10 12:44:28] DONE sec_CDL_SHUF_a1 in 1 min
+[12-10 12:44:32] START sec_CDL_SHUF_a6
+[12-10 12:46:22] DONE sec_CDL_SHUF_a6 in 1 min
+[12-10 12:46:26] START sec_PER_a1
+[12-10 12:47:53] DONE sec_PER_a1 in 1 min
+[12-10 12:47:57] START sec_PER_a6
+[12-10 12:49:57] DONE sec_PER_a6 in 1 min
+[12-10 12:50:01] START sec_OURS_UNI_a1
+[12-10 12:51:23] DONE sec_OURS_UNI_a1 in 1 min
+[12-10 12:51:27] START sec_OURS_UNI_a6
+[12-10 12:52:44] DONE sec_OURS_UNI_a6 in 1 min
+[12-10 12:52:48] START sec_OURS_PD_a1
+[12-10 12:54:10] DONE sec_OURS_PD_a1 in 1 min
+[12-10 12:54:14] START sec_OURS_PD_a6
+[12-10 12:55:32] DONE sec_OURS_PD_a6 in 1 min
+[12-10 12:55:36] START sec_OURS_PR_a1
+[12-10 12:56:58] DONE sec_OURS_PR_a1 in 1 min
+[12-10 12:57:03] START sec_OURS_PR_a6
+[12-10 12:58:22] DONE sec_OURS_PR_a6 in 1 min
+[12-10 12:58:26] START sec_OURS_NL_a1
+[12-10 12:59:49] DONE sec_OURS_NL_a1 in 1 min
+[12-10 12:59:53] START sec_OURS_NL_a6
+[12-10 13:01:09] DONE sec_OURS_NL_a6 in 1 min
+[12-10 13:01:14] START sec_OURS_TK1_a1
+[12-10 13:02:35] DONE sec_OURS_TK1_a1 in 1 min
+[12-10 13:02:39] START sec_OURS_TK1_a6
+[12-10 13:03:56] DONE sec_OURS_TK1_a6 in 1 min
+[12-10 13:04:01] START sec_OURS_FULL_a1
+[12-10 13:05:23] DONE sec_OURS_FULL_a1 in 1 min
+[12-10 13:05:28] START sec_OURS_FULL_a6
+[12-10 13:06:45] DONE sec_OURS_FULL_a6 in 1 min
+[12-10 13:06:49] START sec_OURS_a11
+[12-10 13:08:12] DONE sec_OURS_a11 in 1 min
+[12-10 13:08:16] START sec_OURS_ANC_a1
+[12-10 13:14:39] DONE sec_OURS_ANC_a1 in 6 min
+[12-10 13:14:44] START sec_OURS_ODE_a1
+[12-10 13:21:02] DONE sec_OURS_ODE_a1 in 6 min
+[12-10 13:21:05] ALL_DONE (secondary)
+[12-10 13:21:06] ALL_DONE
