@@ -70,3 +70,23 @@ and is refused for `--mode per`; default, capped and PER training are bit-identi
 iterations, every weight). `baselines/slab_ours_mdist.py`: the uniform / linear loss accepts `ladder_cap` (linear +
 cap equals `loss_subm(ladder_cap=True)` exactly). `prostate/pro3.py`: the PRO2 protocol code with PRO3 paths, names
 and checkpoint grid.
+
+## Amendment 1 (2026-12-10): learning curve extended to 10 and 20 training exams
+
+**Why.** The reduced learning curve met its pre-registered trigger: ours / LC05 = 1.047, 1.056, 1.056 at a = 1, 3, 11
+(more than 5% at a = 3 and 11; doc 30). The user decided on 2026-12-10 to run the 10- and 20-exam arms. Written and
+committed before these runs start; the main PRO3 results (doc 30) are final and are not re-scored.
+
+**Runs (`runs/pro3/`, queue `runs/pro3/queue_pro3_lc.sh`).** OURS_LC10 and OURS_LC20, seeds 101 and 102: ours'
+flags exactly (`slab_ours.py --mode subm --slab 2 --aug --ladder-cap`, 6,000 iterations); `--datasets` = PRO2's nested
+sets `runs/pro2/train_ids_lc10.txt` / `train_ids_lc20.txt` (5 ⊂ 10 ⊂ 20 ⊂ 38, PRO2's fixed order). Scored at 1000 …
+6000 on val + test (the 24 pool exams), selection per fold exactly as PRO3 (checkpoint × dial r).
+
+**Read-out (descriptive, no Holm family).**
+- ours / LC_n at a = 1, 3, 11 for n = 5 (existing), 10, 20: geometric mean over exams, 90% bootstrap CI, exams favouring
+  ours, Wilcoxon p, as for LC05; absolute n_eff of each arm at every a.
+- **"Enough data" statement:** the smallest n in {5, 10, 20} with ours / LC_n ≤ 1.02 at all three a (within 2% of the
+  38-exam model). If none qualifies, the article states that the curve has not flattened by 20 exams.
+- The it5000 → it6000 change of each run (> 3% stated as "not converged"), as in PRO3.
+- Caveat stated with the result: every arm trains for the same 6,000 iterations, so smaller sets see each exam more
+  often; the curve is "data at equal compute".
