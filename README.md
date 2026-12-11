@@ -15,6 +15,7 @@ This folder implements three generative/denoising backbones — DDPM, DDIM, and 
 | [`n2n.py`](n2n.py) | `N2N_DDPM` / `N2N_DSM` — Tweedie Noise2Noise objectives on each backbone (total-noise labels, multi-realization and subset-averaging losses), plus `pack_pair`, `draw_pair_batch`, and denoise samplers (`denoise_to`, conditional/unconditional). |
 | [`experiments/`](experiments/) | Shared ASL data loading, scoring and the GAP-series mechanism experiments — see its [README](experiments/README.md). |
 | [`baselines/`](baselines/) | Competing methods re-implemented in this repository's harness (BM3D / BM4D, DDM2, Rep2Rep / Rep2Rep-Shuffle, CDLNet) and the main-table evaluation — see its [README](baselines/README.md). |
+| [`prostate/`](prostate/) | Second domain: fastMRI prostate DWI (12 repetitions per slice) — dataset export, PQC quality control, cross-validated main tables (`pro1.py` … `pro3.py`), secondary metrics and figure scripts. |
 | [`natural/`](natural/), [`resolution/`](resolution/) | Ground-truth validation on natural images and on fastMRI with added noise. |
 | [`tools/`](tools/) | Housekeeping utilities (e.g. moving model weights to a data drive). |
 | `runs/`, `checkpoints/`, `Archive/` | Per-run configs, logs and stdout; checkpoint manifests with sha256; pre-registrations (`Archive/<ID>/PREREGISTRATION*.md`, committed before each analysis was run). Weights, CSVs and figures stay local (see `.gitignore`). |
@@ -58,11 +59,46 @@ A training input is already noisy (σ_y), so perturbing it by σ_add leaves **to
 
 Without `sigma_y` every loss falls back to the legacy behaviour (kept bit-identical so logged runs reproduce); legacy samplers are marked as such.
 
-## Results on real ASL data
-Ten repetitions per slice. Denoising and then averaging beats plain averaging of the same repetitions, measured
-without ground truth by a split-half effective-number-of-averages estimator, in pre-registered cross-validated
-experiments (each slice is scored only by a model that never saw it). The evaluation protocol and results are kept in
-the local working notes.
+## Results
+**Metric.** No clean reference exists, so every method is scored by a split-half *effective number of averages*
+n_eff: the number of plainly averaged repetitions that would give the same noise level. Plain averaging of a
+repetitions has n_eff = a by construction; higher is better. Ratios below are ours / competitor (geometric mean,
+90% bootstrap CI), each with a per-method strength dial r selected on held-out data. All analyses were
+pre-registered (`Archive/<ID>/PREREGISTRATION*.md`) and committed before scoring.
+
+**Method (final recipe).** Denoising score matching on repetition subsets: the input is the mean of m repetitions
+(m drawn ∝ m), the target the mean of the complement, the network is conditioned on the total noise level, and the
+added-noise ladder is capped at the single-repetition level σ̂ (`--ladder-cap`); Tweedie decoding, 6,000 iterations.
+
+### fastMRI prostate DWI (final; PRO3, `runs/pro3/report/report.md`)
+24 test exams in 4 cross-validation folds (unit = exam), 38 training exams, 12 repetitions per slice.
+
+| ours / competitor | a = 1 | a = 11 (full depth) |
+|---|---|---|
+| BM4D | 1.52× (1.45–1.61) | 1.28× (1.20–1.37) |
+| Rep2Rep-Shuffle + CDLNet | 1.33× (1.29–1.37) | 1.15× (1.12–1.18) |
+| DDM2 (a = 1: single-image adaptation; a = 11: as published) | 4.39× (4.07–4.71) | 2.09× (1.99–2.20) |
+
+All six primary comparisons win after Holm correction. Absolute n_eff of ours: 8.4 at a = 1 and 29.1 at a = 11
+(plain averaging: 1 and 11). Ablations (same folds): direct regression 1.24× / 1.21×, residual parametrization
+1.33× / 1.19×, sampling (ancestral walk) 1.39× / 1.64×, uncapped ladder 1.06× / 1.07× — all wins for ours; no ladder
+1.05× at a = 1 but 0.97× at a = 11 (loss); a target from a single repetition is equivalent (1.04× / 1.02×).
+Learning curve at equal compute (`runs/pro3/lc/report/report.md`): with 5 / 10 / 20 training exams the 38-exam
+model is ahead by 4.7–5.6% / 1.6–1.7% / −0.7–0.4%, so about 10 training exams suffice.
+
+### Real ASL (provisional)
+10 repetitions per slice; unit = slice. These numbers use the earlier recipe (uncapped ladder, 3,000 iterations)
+and will be replaced by a final re-run on more subjects.
+
+| ours / competitor (development subject, 34 slices; `runs/base3/report_v3`) | a = 1 | a = 9 (full depth) |
+|---|---|---|
+| BM4D | 1.23× (1.14–1.34) | 1.03× (1.01–1.06), tie after Holm |
+| Rep2Rep-Shuffle + CDLNet | 1.71× (1.60–1.83) | 1.09× (1.06–1.12) |
+| DDM2 (a = 1: single-image adaptation; a = 9: as published) | 4.01× (3.59–4.50) | 2.99× (2.70–3.30) |
+
+Capped vs uncapped ladder on the held-out test subject (68 slices, `runs/ladder/report/report.md`): 1.03× at
+a = 1 and 1.10× at a = 9; absolute n_eff of the capped model 22.5 at a = 1 and 42.4 at a = 9 (plain averaging:
+1 and 9).
 
 ## Data
 The ASL data (`../asl_for_diffusion/`, organized by coil and role with a `manifest.json`) are not included. Model
