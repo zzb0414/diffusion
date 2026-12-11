@@ -178,10 +178,75 @@ def dry(_):
           f"uncapped of Amendment 4; ablation family size {len(S['ablations'])}")
 
 
+def lc_report(_):
+    """Amendment 1: learning curve 5 / 10 / 20 vs 38 training exams. Selection and report in runs/pro3/lc/ (PRO3's own
+    selection.json and report are untouched; the other rows are recomputed with the same rule as a consistency check),
+    convergence of the new runs, and a figure (runs/pro3/figs/learning_curve.png, not committed)."""
+    lc = os.path.join(R3, "lc")
+    configure(r2=lc, report_out=os.path.join(lc, "report"))
+    pro2.LEARNED += ["OURS_LC10", "OURS_LC20"]
+    pro2.DESC = tuple((m, (1, 3, 11)) for m in ("OURS_LC05", "OURS_LC10", "OURS_LC20"))
+    pro2.PREREG, pro2.GEN = "Archive/PRO3/PREREGISTRATION.md, Amendment 1", "prostate/pro3.py lc-report"
+    pro2.HEAD = "## RUN — PRO3 Amendment 1: learning curve (5, 10, 20 vs 38 training exams)"
+    os.makedirs(lc, exist_ok=True)
+    if not os.path.exists(os.path.join(lc, "folds.json")):
+        shutil.copyfile(os.path.join(R3, "folds.json"), os.path.join(lc, "folds.json"))
+    if not os.path.exists(os.path.join(lc, "selection.json")):
+        pro2.select(argparse.Namespace(cap=False))
+    pro2.report(argparse.Namespace(cap=False, dry=False))
+    out = os.path.join(lc, "report")
+    S = json.load(open(os.path.join(out, "summary.json"), encoding="utf-8"))
+    # "enough data": smallest n with ours / LC_n <= 1.02 at a = 1, 3 and 11
+    rat = {n: {a: S["descriptive"][f"ours / {n} training exams + dial, a = {a}"] for a in (1, 3, 11)} for n in (5, 10, 20)}
+    enough = next((n for n in (5, 10, 20) if all(v["estimate"] <= 1.02 for v in rat[n].values())), None)
+    L = ["", "**Learning curve:** ours / LC_n (38 / n training exams), geometric mean over exams (90% CI):", "",
+         "| n | a = 1 | a = 3 | a = 11 |", "|---:|---|---|---|"]
+    for n in (5, 10, 20):
+        L.append(f"| {n} | " + " | ".join(f"{v['estimate']:.3f} ({v['ci_lo']:.3f}–{v['ci_hi']:.3f})" for v in rat[n].values()) + " |")
+    L += ["", "**Enough-data statement (pre-registered: smallest n with ours / LC_n ≤ 1.02 at a = 1, 3 and 11):** " +
+          (f"n = {enough} training exams." if enough else "none of 5, 10, 20: the curve has not flattened by 20 exams."),
+          "", "Per run, mean log n_eff (r = 0) at it6000 / it5000 (> 1.03: not converged):", "", "| run | a = 1 | a = 11 |", "|---|---:|---:|"]
+    D, _ = pro2.load_all(walk=False)
+    conv = {}
+    for m in ("OURS_LC10", "OURS_LC20"):
+        for s in pro2.SEEDS:
+            row = []
+            for a in (1, 11):
+                x6, x5 = [D[(m, s)][it].loc[a]["neff_r0.0000"].astype(float) for it in (6000, 5000)]
+                ok = np.isfinite(x6) & (x6 > 0) & np.isfinite(x5) & (x5 > 0)
+                r = float(np.exp((np.log(x6[ok]) - np.log(x5[ok])).mean())); conv[f"{m}_s{s}_a{a}"] = r
+                row.append(f"{r:.3f}" + (" (not converged)" if r > 1.03 else ""))
+            L.append(f"| {m}_s{s} | " + " | ".join(row) + " |")
+    text = "\n".join(L) + "\n"
+    print(text)
+    json.dump(dict(ratios=rat, enough=enough, it6000_over_it5000=conv), open(os.path.join(out, "learning_curve.json"), "w"), indent=1)
+    for f in (os.path.join(out, "report.md"), DOC3):
+        with open(f, "a", encoding="utf-8") as h:
+            h.write(text)
+    import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
+    fig, ax = plt.subplots(figsize=(5.2, 3.6))
+    ns = [5, 10, 20, 38]
+    for a, col, mk in ((1, "#0072B2", "o"), (3, "#E69F00", "s"), (11, "#009E73", "^")):
+        y = [1 / rat[n][a]["estimate"] for n in ns[:3]] + [1.0]
+        lo = [1 / rat[n][a]["ci_hi"] for n in ns[:3]] + [1.0]; hi = [1 / rat[n][a]["ci_lo"] for n in ns[:3]] + [1.0]
+        ax.fill_between(ns, lo, hi, color=col, alpha=0.15, lw=0)
+        ax.plot(ns, y, color=col, marker=mk, lw=2, ms=6)
+        ax.annotate(f"a = {a}", (5, y[0]), xytext=(-6, 0), textcoords="offset points", ha="right", va="center", color="#222222", fontsize=8)
+    ax.axhline(0.98, color="#777777", lw=0.8, ls="--"); ax.text(38, 0.981, "−2%", ha="right", va="bottom", color="#777777", fontsize=8)
+    ax.set_xscale("log"); ax.set_xticks(ns); ax.set_xticklabels(ns); ax.set_xlim(3.5, 42)
+    ax.set_xlabel("training exams (nested; 38 = all)"); ax.set_ylabel("n_eff relative to 38 exams")
+    for s in ("top", "right"):
+        ax.spines[s].set_visible(False)
+    ax.grid(True, color="#e6e6e6", lw=0.6)
+    ax.set_title("PRO3 learning curve (capped ladder, 6,000 iterations; 90% CI)", fontsize=9)
+    os.makedirs(os.path.join(R3, "figs"), exist_ok=True)
+    fig.tight_layout(); fig.savefig(os.path.join(R3, "figs", "learning_curve.png"), dpi=150); plt.close(fig)
+
+
 def main():
     ap = argparse.ArgumentParser()
     sp = ap.add_subparsers(dest="cmd", required=True)
-    for c in ("select", "report", "sec-configs", "sec-reuse", "sec-report", "dry"):
+    for c in ("select", "report", "sec-configs", "sec-reuse", "sec-report", "dry", "lc-report"):
         sp.add_parser(c)
     o = sp.add_parser("sec-outputs"); o.add_argument("--method", required=True); o.add_argument("--a", type=int, required=True)
     o.add_argument("--cpu", action="store_true")
@@ -190,6 +255,8 @@ def main():
     args = ap.parse_args()
     if args.cmd == "dry":
         return dry(args)
+    if args.cmd == "lc-report":
+        return lc_report(args)
     configure(); folds_file()
     if args.cmd == "select":
         pro2.select(argparse.Namespace(cap=False))
